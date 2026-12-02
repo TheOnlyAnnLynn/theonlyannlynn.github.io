@@ -43,6 +43,8 @@
     .hero .tag .blink { animation: blink 1s infinite; color: var(--green); }
     @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
     #status { color: var(--green); font-size: 0.85em; min-height: 18px; margin-top: 6px; letter-spacing: 1px; }
+    #status.connecting { color: var(--amber); animation: status-pulse 1.2s infinite; }
+    @keyframes status-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 
     .sec-drop { background: var(--card); border: 1px solid var(--border); margin-bottom: 10px; display: none; }
     .sec-drop.visible { display: block; }
@@ -62,9 +64,15 @@
     .card-body { padding: 14px 16px; }
     .card.collapsed .card-body { display: none; }
 
+    /* loading state: esconde o conteudo ate o Firebase responder */
+    .card-body.loading > * { display: none !important; }
+    .card-body.loading::before { content: "loading..."; color: var(--text-dim); font-size: 0.9em; letter-spacing: 1px; animation: status-pulse 1.2s infinite; }
+
     .ca-bar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--border); background: rgba(0,100,236,0.05); flex-wrap: wrap; }
     .ca-label { font-size: 0.8em; font-weight: 700; color: var(--green); text-transform: uppercase; letter-spacing: 2px; }
     #ca-addr { font-size: 0.85em; color: var(--neon); word-break: break-all; flex: 1; min-width: 0; text-shadow: 0 0 8px var(--neon-glow); }
+    #ca-addr.loading { color: var(--text-dim); text-shadow: none; animation: status-pulse 1.2s infinite; }
+    #ca-copy.loading { opacity: 0.4; cursor: not-allowed; }
 
     .btn { background: transparent; border: 1px solid var(--neon); color: var(--neon); padding: 8px 20px; cursor: pointer; font-family: inherit; font-size: 0.85em; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; transition: all 0.2s; white-space: nowrap; }
     .btn:hover { background: var(--neon-glow); box-shadow: 0 0 12px var(--neon-glow); }
@@ -175,7 +183,7 @@
       <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='150' height='150'><rect width='150' height='150' fill='%23001664'/><text x='50%25' y='54%25' font-family='Courier New, monospace' font-size='64' font-weight='900' fill='%230064ec' text-anchor='middle' dominant-baseline='middle'>A</text></svg>" alt="ANNLYNN Mascot" class="mascot">
       <h1>ANNLYNN</h1>
       <div class="tag">placeholder tagline <span class="blink">_</span></div>
-      <div id="status">system online</div>
+      <div id="status" class="connecting">connecting... please wait</div>
     </header>
 
     <div class="sec-drop" id="sec-about">
@@ -200,20 +208,20 @@
     <section class="card" id="card-token">
       <div class="ca-bar">
         <span class="ca-label">CA:</span>
-        <span id="ca-addr">https://www.youtube.com/watch?v=dQw4w9WgXcQ</span>
-        <button class="btn" id="ca-copy">COPY</button>
+        <span id="ca-addr" class="loading">loading...</span>
+        <button class="btn loading" id="ca-copy">COPY</button>
       </div>
       <div class="card-head" onclick="toggleCard('token')"><div class="dot"></div> TOKEN INFO <span class="toggle">▼</span></div>
-      <div class="card-body">
+      <div class="card-body loading">
         <div class="info-grid">
-          <div class="info-item"><div class="info-label">Total Supply</div><div class="info-value neon" id="disp-supply">21M</div></div>
+          <div class="info-item"><div class="info-label">Total Supply</div><div class="info-value neon" id="disp-supply"></div></div>
           <div class="info-item">
             <div class="info-label">Security</div>
-            <div class="info-value positive" id="disp-security" style="font-size: 0.85em; line-height: 1.5;">LP Burned ✓<br>Mint Revoked ✓<br>Freeze Revoked ✓</div>
+            <div class="info-value positive" id="disp-security" style="font-size: 0.85em; line-height: 1.5;"></div>
           </div>
           <div class="info-item">
             <div class="info-label">Taxes</div>
-            <div class="info-value positive" id="disp-taxes" style="font-size: 0.9em;">Buy: 0%<br>Sell: 0%</div>
+            <div class="info-value positive" id="disp-taxes" style="font-size: 0.9em;"></div>
           </div>
         </div>
       </div>
@@ -221,51 +229,20 @@
 
     <section class="card" id="card-trade">
       <div class="card-head" onclick="toggleCard('trade')"><div class="dot"></div> TRADE <span class="toggle">▼</span></div>
-      <div class="card-body"><div class="trade-grid" id="links"><a href="#" target="_blank" rel="noopener">Coinbase</a><a href="#" target="_blank" rel="noopener">CoinMarketCap</a><a href="#" target="_blank" rel="noopener">CoinGecko</a><a href="#" target="_blank" rel="noopener">Blockchain Explorer</a></div></div>
+      <div class="card-body loading"><div class="trade-grid" id="links"></div></div>
     </section>
 
     <section class="card" id="card-content">
       <div class="card-head" onclick="toggleCard('content')"><div class="dot"></div> CONTENT <span class="toggle">▼</span></div>
-      <div class="card-body" id="content">
-        <div class="content-item">
-          <div class="content-title">ELDEN RING</div>
-          <div>
-            <a class="mirror-link" href="https://store.steampowered.com/app/1245620/ELDEN_RING/" target="_blank" rel="noopener">▸ steam page</a>
-          </div>
-        </div>
-        <div class="content-item">
-          <div class="content-title">BALDUR'S GATE 3</div>
-          <div>
-            <a class="mirror-link" href="https://store.steampowered.com/app/1086940/Baldurs_Gate_3/" target="_blank" rel="noopener">▸ steam page</a>
-          </div>
-        </div>
-        <div class="content-item">
-          <div class="content-title">CYBERPUNK 2077</div>
-          <div>
-            <a class="mirror-link" href="https://store.steampowered.com/app/1091500/Cyberpunk_2077/" target="_blank" rel="noopener">▸ steam page</a>
-          </div>
-        </div>
-        <div class="content-item">
-          <div class="content-title">RED DEAD REDEMPTION 2</div>
-          <div>
-            <a class="mirror-link" href="https://store.steampowered.com/app/1174180/Red_Dead_Redemption_2/" target="_blank" rel="noopener">▸ steam page</a>
-          </div>
-        </div>
-        <div class="content-item">
-          <div class="content-title">GOD OF WAR</div>
-          <div>
-            <a class="mirror-link" href="https://store.steampowered.com/app/1593500/God_of_War/" target="_blank" rel="noopener">▸ steam page</a>
-          </div>
-        </div>
-      </div>
+      <div class="card-body loading" id="content"></div>
     </section>
 
     <section class="card" id="card-poll">
       <div class="card-head" onclick="toggleCard('poll')"><div class="dot"></div> POLL <span class="toggle">▼</span></div>
-      <div class="card-body" id="poll">
-        <div class="poll-badge live" id="disp-poll-badge">▸ LIVE</div>
-        <div class="poll-title" id="disp-poll-title">Fortnite VS PUBG</div>
-        <div class="poll-meta" id="disp-poll-meta">0 votos</div>
+      <div class="card-body loading" id="poll">
+        <div class="poll-badge pending" id="disp-poll-badge"></div>
+        <div class="poll-title" id="disp-poll-title"></div>
+        <div class="poll-meta" id="disp-poll-meta"></div>
         <div id="poll-choices"></div>
         <div class="info-box">
           <strong>▸ HOW VOTING WORKS</strong>
@@ -367,6 +344,7 @@
     const caCopyBtn = document.getElementById('ca-copy');
     if (caCopyBtn) {
       caCopyBtn.onclick = () => {
+        if (!document.body.dataset.ready) return;
         const text = document.getElementById('ca-addr').textContent.trim();
         navigator.clipboard.writeText(text).then(() => {
           const original = caCopyBtn.textContent;
@@ -387,6 +365,14 @@
       };
     });
 
+    // Se o Firebase nao carregar de jeito nenhum (bloqueio de rede, etc), avisa em vez de ficar travado.
+    setTimeout(() => {
+      if (document.body.dataset.ready) return;
+      const st = document.getElementById('status');
+      st.classList.remove('connecting');
+      st.style.color = 'var(--red)';
+      st.textContent = 'connection failed - try reloading';
+    }, 20000);
   </script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -441,6 +427,7 @@
     let myVote = null;
     let draftOptions = [];
     let draftStartedAt = null;
+    let firstLoad = true;
 
     const $ = id => document.getElementById(id);
     function pad2(n) { return String(n).padStart(2, '0'); }
@@ -459,6 +446,9 @@
     function safeUrl(u) {
       u = String(u || '').trim();
       return (u === '#' || /^https?:\/\//i.test(u)) ? u : '#';
+    }
+    function withTimeout(p, ms) {
+      return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
     }
     function computePollStatus(poll) {
       if (poll.override === 'live') return 'live';
@@ -551,21 +541,54 @@
 
     function renderAll() { renderToken(); renderContent(); renderPoll(); }
 
+    // Tira os "loading..." e troca o status quando TODAS as abas terminaram de carregar.
+    function finishLoading(failed) {
+      document.querySelectorAll('.card-body.loading').forEach(el => el.classList.remove('loading'));
+      $('ca-addr').classList.remove('loading');
+      $('ca-copy').classList.remove('loading');
+      document.body.dataset.ready = '1';
+      const st = $('status');
+      st.classList.remove('connecting');
+      if (failed) {
+        st.style.color = 'var(--red)';
+        st.textContent = 'connection error - showing defaults';
+      } else {
+        st.style.color = '';
+        st.textContent = 'system online';
+      }
+    }
+
     async function loadAll() {
-      try { const d = await getDoc(doc(db, 'token', 'info')); if (d.exists()) state.token = Object.assign({}, state.token, d.data()); } catch (e) {}
-      try { const d = await getDoc(doc(db, 'content', 'list')); if (d.exists() && d.data().items) state.content = d.data().items; } catch (e) {}
-      try { const d = await getDoc(doc(db, 'poll', 'config')); if (d.exists()) state.poll = Object.assign({}, state.poll, d.data()); } catch (e) {}
-      try {
-        const snap = await getDocs(collection(db, 'votes'));
-        voteCounts = {}; myVote = null;
-        const uid = auth.currentUser && auth.currentUser.uid;
-        snap.forEach(d => {
-          const data = d.data();
-          if (data && data.choice) voteCounts[data.choice] = (voteCounts[data.choice] || 0) + 1;
-          if (uid && d.id === uid) myVote = data.choice;
-        });
-      } catch (e) {}
+      let failed = false;
+      const T = 10000;
+      await Promise.all([
+        (async () => {
+          try { const d = await withTimeout(getDoc(doc(db, 'token', 'info')), T); if (d.exists()) state.token = Object.assign({}, state.token, d.data()); }
+          catch (e) { failed = true; }
+        })(),
+        (async () => {
+          try { const d = await withTimeout(getDoc(doc(db, 'content', 'list')), T); if (d.exists() && d.data().items) state.content = d.data().items; }
+          catch (e) { failed = true; }
+        })(),
+        (async () => {
+          try { const d = await withTimeout(getDoc(doc(db, 'poll', 'config')), T); if (d.exists()) state.poll = Object.assign({}, state.poll, d.data()); }
+          catch (e) { failed = true; }
+        })(),
+        (async () => {
+          try {
+            const snap = await withTimeout(getDocs(collection(db, 'votes')), T);
+            voteCounts = {}; myVote = null;
+            const uid = auth.currentUser && auth.currentUser.uid;
+            snap.forEach(d => {
+              const data = d.data();
+              if (data && data.choice) voteCounts[data.choice] = (voteCounts[data.choice] || 0) + 1;
+              if (uid && d.id === uid) myVote = data.choice;
+            });
+          } catch (e) { failed = true; }
+        })()
+      ]);
       renderAll();
+      if (firstLoad) { firstLoad = false; finishLoading(failed); }
     }
 
     async function castVote(optionId) {
@@ -696,8 +719,10 @@
     };
 
     // ===== INIT =====
-    renderAll();
-    await new Promise(res => { const un = onAuthStateChanged(auth, () => { un(); res(); }); });
+    // Nada e renderizado antes dos dados reais chegarem: tudo fica em "loading..." ate o loadAll terminar.
+    try {
+      await withTimeout(new Promise(res => { const un = onAuthStateChanged(auth, () => { un(); res(); }); }), 10000);
+    } catch (e) {}
     if (isAdmin() || location.hash === '#admin') btnAdmin.classList.remove('hidden');
     await loadAll();
     setInterval(renderPoll, 15000);
