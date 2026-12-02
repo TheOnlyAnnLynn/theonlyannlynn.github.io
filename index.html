@@ -558,7 +558,7 @@ function renderPoll() {
 function renderAll() { renderSite(); renderToken(); renderContent(); renderAnnouncements(); renderPoll(); }
 
 // Removes "loading..." and updates status once ALL sections have loaded.
-function finishLoading(failed) {
+function finishLoading(failed, errs) {
   document.querySelectorAll('.card-body.loading').forEach(el => el.classList.remove('loading'));
   $('ca-addr').classList.remove('loading');
   $('ca-copy').classList.remove('loading');
@@ -567,7 +567,7 @@ function finishLoading(failed) {
   st.classList.remove('connecting');
   if (failed) {
     st.style.color = 'var(--red)';
-    st.textContent = 'connection error';
+    st.textContent = 'connection error' + (errs && errs.length ? ' [' + errs.join(' | ') + ']' : '');
   } else {
     st.style.color = '';
     st.textContent = L('statusOnline');
@@ -575,24 +575,24 @@ function finishLoading(failed) {
 }
 
 async function loadAll() {
-  let failed = false;
+  let failed = false; const errs = [];
   const T = 10000;
   await Promise.all([
     (async () => {
       try { const d = await withTimeout(getDoc(doc(db, 'token', 'info')), T); if (d.exists()) state.token = Object.assign({}, state.token, d.data()); }
-      catch (e) { failed = true; }
+      catch (e) { failed = true; errs.push('token: ' + (e.code || e.message)); }
     })(),
     (async () => {
       try { const d = await withTimeout(getDoc(doc(db, 'content', 'list')), T); if (d.exists()) { if (d.data().items) state.content = d.data().items; announcements = d.data().announcements || []; } }
-      catch (e) { failed = true; }
+      catch (e) { failed = true; errs.push('content: ' + (e.code || e.message)); }
     })(),
     (async () => {
       try { const d = await withTimeout(getDoc(doc(db, 'site', 'config')), T); if (d.exists()) { state.site = Object.assign({}, state.site, d.data()); siteExists = true; } }
-      catch (e) { failed = true; }
+      catch (e) { failed = true; errs.push('site: ' + (e.code || e.message)); }
     })(),
     (async () => {
       try { const d = await withTimeout(getDoc(doc(db, 'poll', 'config')), T); if (d.exists()) state.poll = Object.assign({}, state.poll, d.data()); }
-      catch (e) { failed = true; }
+      catch (e) { failed = true; errs.push('poll: ' + (e.code || e.message)); }
     })(),
     (async () => {
       try {
@@ -604,11 +604,11 @@ async function loadAll() {
           if (data && data.choice) voteCounts[data.choice] = (voteCounts[data.choice] || 0) + 1;
           if (uid && d.id === uid) myVote = data.choice;
         });
-      } catch (e) { failed = true; }
+      } catch (e) { failed = true; errs.push('votes: ' + (e.code || e.message)); }
     })()
   ]);
   renderAll();
-  if (firstLoad) { firstLoad = false; finishLoading(failed); }
+  if (firstLoad) { firstLoad = false; finishLoading(failed, errs); }
 }
 
 async function castVote(optionId) {
