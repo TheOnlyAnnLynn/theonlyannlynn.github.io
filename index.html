@@ -557,7 +557,7 @@
         badgeEl.textContent = '▸ LIVE' + (timed ? ' · ENDS IN ' + fmtCountdown(state.poll.endsAt - Date.now()) : '');
       }
       else if (status === 'pending') badgeEl.textContent = '▸ NOT STARTED';
-      else badgeEl.textContent = '▸ ENDED' + (state.poll.endsAt ? ' · ' + fmtDateTime(state.poll.endsAt) : '');
+      else badgeEl.textContent = '▸ ENDED';
     }
     function tickPoll() {
       if (!document.body.dataset.ready) return;
@@ -589,21 +589,27 @@
         const isWinner = total > 0 && !tie && o.id === winnerId;
         const row = document.createElement('div');
         row.className = 'choice-row' + (isWinner ? ' winning' : '');
+        const ended = status === 'ended';
+        const nameHtml = (ended && isWinner ? '▸ ' + esc(o.name) + ' ★' : esc(o.name));
+        const footerHtml = ended
+          ? '<div class="choice-footer"><span class="choice-addr"><span class="saved-label">▸ voting has ended</span></span></div>'
+          : '<div class="choice-footer"><span class="choice-addr">vote at: <a class="addr" href="' + esc(safeUrl(o.url)) + '" target="_blank" rel="noopener">' + esc((o.url || '').replace(/^https?:\/\//, '')) + '</a></span>' +
+            '<button class="btn vote-btn" data-id="' + esc(o.id) + '">' + (myVote === o.id ? 'VOTED ✓' : 'VOTE') + '</button></div>';
         row.innerHTML =
-          '<div class="choice-top"><span class="choice-name' + (isWinner ? ' winner' : '') + '">' + esc(o.name) + '</span>' +
+          '<div class="choice-top"><span class="choice-name' + (isWinner ? ' winner' : '') + '">' + nameHtml + '</span>' +
           '<span class="choice-stats">' + votes + ' <span class="pct">' + pct + '%</span></span></div>' +
           '<div class="bar-track"><div class="bar-fill' + (isWinner ? ' winner' : '') + '" style="width:' + pct + '%"></div></div>' +
-          '<div class="choice-footer"><span class="choice-addr">vote at: <a class="addr" href="' + esc(safeUrl(o.url)) + '" target="_blank" rel="noopener">' + esc((o.url || '').replace(/^https?:\/\//, '')) + '</a></span>' +
-          '<button class="btn vote-btn" data-id="' + esc(o.id) + '">' + (myVote === o.id ? 'VOTED ✓' : 'VOTE') + '</button></div>';
+          footerHtml;
         container.appendChild(row);
       });
 
       let metaExtra = '';
+      if (status === 'ended') metaExtra += 'ended ' + (state.poll.endsAt ? fmtAnnDate(state.poll.endsAt) + ' · ' : '· ');
       if (status === 'live' && state.poll.override !== 'live' && state.poll.endsAt) metaExtra += 'ends ' + fmtDateTime(state.poll.endsAt) + ' · ';
       metaExtra += total + (total === 1 ? ' vote' : ' votes');
       if (total > 0 && !tie) {
         const w = options.find(o => o.id === winnerId);
-        if (w) metaExtra += ' · <span class="leading">▸ ' + esc(w.name) + ' leading</span>';
+        if (w) metaExtra += ' · <span class="leading">▸ ' + esc(w.name) + (status === 'ended' ? ' won' : ' leading') + '</span>';
       } else if (total > 0 && tie) metaExtra += ' · tie';
       $('disp-poll-meta').innerHTML = metaExtra;
 
