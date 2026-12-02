@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>ANNLYNN</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #00050d; --card: #001664; --border: #003299;
+      --neon: #0064ec; --neon-dim: #0050b8; --neon-glow: rgba(0,100,236,0.25);
+      --green: #60c33a; --green-dim: #4a9a2c; --green-glow: rgba(96,195,58,0.25);
+      --red: #ff3355; --text: #a0b0c8; --text-bright: #d6efc1; --text-dim: #6a7a90; --text-dark: #3a4a60;
+      --amber: #fbbf24; --amber-dim: #b45309;
+      color-scheme: dark;
+    }
+    html, body { height: 100%; }
+    body {
+      font-family: "Courier New", "Lucida Console", Monaco, monospace;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh; line-height: 1.6;
+      display: flex; flex-direction: column;
+      overflow-x: hidden;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: repeating-linear-gradient(0deg, transparent, transparent 4px, rgba(0,0,0,0.04) 4px, rgba(0,0,0,0.04) 8px); pointer-events: none; z-index: 9999; }
+    body::after { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(rgba(0,100,236,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,100,236,0.03) 1px, transparent 1px); background-size: 48px 48px; pointer-events: none; z-index: -1; }
+
+    .wrapper { max-width: 860px; width: 100%; margin: 0 auto; padding: 12px 16px; flex: 1 0 auto; display: flex; flex-direction: column; }
+    .hidden { display: none !important; }
+
+    .topbar { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+    .topbar-btn { background: transparent; border: 1px solid var(--border); color: var(--text-dim); padding: 7px 16px; cursor: pointer; font-family: inherit; font-size: 0.85em; text-transform: uppercase; letter-spacing: 1px; transition: all 0.2s; }
+    .topbar-btn:hover, .topbar-btn.active { border-color: var(--neon); color: var(--neon); box-shadow: 0 0 10px var(--neon-glow); }
+
+    .hero { text-align: center; padding: 20px 12px 22px; position: relative; margin-bottom: 16px; }
+    .hero::after { content: ""; position: absolute; bottom: 0; left: 8%; right: 8%; height: 2px; background: linear-gradient(90deg, transparent, var(--neon), var(--green), transparent); }
+    .hero img.mascot { width: 150px; height: 150px; border-radius: 50%; margin-bottom: 12px; box-shadow: 0 0 30px var(--neon-glow); border: 2px solid var(--neon); object-fit: cover; }
+    .hero h1 { font-size: 3em; font-weight: 900; letter-spacing: 4px; text-transform: uppercase; color: var(--neon); text-shadow: 0 0 30px var(--neon-glow); }
+    .hero .tag { color: var(--text-dim); font-size: 0.9em; margin-top: 8px; letter-spacing: 2px; }
+    .hero .tag .blink { animation: blink 1s infinite; color: var(--green); }
+    @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+    #status { color: var(--green); font-size: 0.85em; min-height: 18px; margin-top: 6px; letter-spacing: 1px; }
+
+    .sec-drop { background: var(--card); border: 1px solid var(--border); margin-bottom: 10px; display: none; }
+    .sec-drop.visible { display: block; }
+    .sec-head { padding: 10px 16px; font-size: 0.9em; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: var(--green); border-bottom: 1px solid var(--border); }
+    .sec-body { padding: 14px 16px; }
+    .about-text { font-size: 0.95em; color: var(--text-dim); line-height: 1.9; word-wrap: break-word; overflow-wrap: break-word; }
+    .about-text strong { color: var(--text-bright); }
+
+    .card { background: var(--card); border: 1px solid var(--border); margin-bottom: 10px; position: relative; }
+    .card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--neon), transparent); }
+    .card-head { padding: 10px 16px; font-size: 0.9em; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: var(--green); display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; border-bottom: 1px solid var(--border); }
+    .card-head:hover { background: rgba(96,195,58,0.04); }
+    .card-head .dot { width: 6px; height: 6px; background: var(--green); box-shadow: 0 0 8px var(--green); flex-shrink: 0; }
+    .card-head .toggle { margin-left: auto; transition: transform 0.2s; font-size: 0.7em; color: var(--text-dim); }
+    .card.collapsed .card-head .toggle { transform: rotate(-90deg); }
+    .card.collapsed .card-head { border-bottom: none; }
+    .card-body { padding: 14px 16px; }
+    .card.collapsed .card-body { display: none; }
+
+    .ca-bar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--border); background: rgba(0,100,236,0.05); flex-wrap: wrap; }
+    .ca-label { font-size: 0.8em; font-weight: 700; color: var(--green); text-transform: uppercase; letter-spacing: 2px; }
+    #ca-addr { font-size: 0.85em; color: var(--neon); word-break: break-all; flex: 1; min-width: 0; text-shadow: 0 0 8px var(--neon-glow); }
+
+    .btn { background: transparent; border: 1px solid var(--neon); color: var(--neon); padding: 8px 20px; cursor: pointer; font-family: inherit; font-size: 0.85em; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; transition: all 0.2s; white-space: nowrap; }
+    .btn:hover { background: var(--neon-glow); box-shadow: 0 0 12px var(--neon-glow); }
+
+    .info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .info-item { background: #00102b; border: 1px solid var(--border); padding: 12px; }
+    .info-label { font-size: 0.72em; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+    .info-value { font-size: 1.1em; color: var(--text-bright); font-weight: 700; word-break: break-all; }
+    .info-value.positive { color: var(--green); }
+    .info-value.neon { color: var(--neon); }
+
+    .trade-grid { display: flex; gap: 6px; flex-wrap: wrap; }
+    .trade-grid a {
+      color: var(--green);
+      text-decoration: none;
+      padding: 8px 16px;
+      border: 1px solid var(--green);
+      font-size: 0.85em;
+      text-transform: uppercase;
+      transition: all 0.2s;
+      animation: pulse-green 2s infinite;
+    }
+    @keyframes pulse-green {
+      0% { box-shadow: 0 0 0px rgba(96,195,58,0); }
+      50% { box-shadow: 0 0 15px var(--green); }
+      100% { box-shadow: 0 0 0px rgba(96,195,58,0); }
+    }
+    .trade-grid a:hover { background: rgba(96,195,58,0.1); }
+
+    @media (max-width: 640px) { .info-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 400px) { .info-grid { grid-template-columns: 1fr; } }
+
+    .poll-badge { display: inline-block; padding: 3px 14px; font-size: 0.82em; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+    .poll-badge.live { color: var(--green); border: 1px solid var(--green); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { box-shadow: none; } 50% { box-shadow: 0 0 14px var(--green-glow); } }
+    .poll-badge.ended { color: var(--red); border: 1px solid var(--red); }
+    .poll-badge.pending { color: var(--amber); border: 1px solid var(--amber); }
+    .poll-title { font-size: 1.4em; font-weight: 700; color: var(--text-bright); margin-bottom: 4px; word-wrap: break-word; overflow-wrap: break-word; }
+    .poll-meta { font-size: 0.82em; color: var(--text-dim); margin-bottom: 14px; }
+    .leading { color: var(--green); font-weight: 700; }
+    .choice-row { border: 1px solid var(--border); padding: 12px 14px; margin-bottom: 8px; background: #00102b; }
+    .choice-row:hover { border-color: var(--neon); }
+    .choice-row.winning { border-color: var(--green); box-shadow: 0 0 10px var(--green-glow); }
+    .choice-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; gap: 10px; }
+    .choice-name { font-weight: 700; font-size: 1.1em; color: var(--text-bright); word-wrap: break-word; overflow-wrap: break-word; }
+    .choice-name.winner { color: var(--green); text-shadow: 0 0 8px var(--green-glow); }
+    .pct { color: var(--green); font-weight: 700; }
+    .bar-track { width: 100%; height: 5px; background: var(--border); margin-bottom: 8px; }
+    .bar-fill { height: 100%; background: var(--neon); transition: width 0.5s; }
+    .bar-fill.winner { background: var(--green); box-shadow: 0 0 8px var(--green-glow); }
+    .choice-footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .choice-addr { font-size: 0.85em; color: var(--text-dark); word-break: break-all; flex: 1; min-width: 100px; }
+    .choice-addr .addr { color: var(--neon); }
+    .copy-btn { background: transparent; border: 1px solid var(--neon); color: var(--neon); padding: 8px 20px; cursor: pointer; font-family: inherit; font-size: 0.82em; font-weight: 700; text-transform: uppercase; transition: all 0.2s; }
+    .copy-btn:hover { background: var(--neon-glow); box-shadow: 0 0 14px var(--neon-glow); }
+    .copy-btn.copied { background: var(--green-glow); border-color: var(--green); color: var(--green); }
+    .info-box { border: 1px solid var(--neon); background: rgba(0,100,236,0.05); padding: 14px; margin-top: 14px; font-size: 0.85em; color: var(--text); line-height: 1.9; }
+    .info-box strong { color: var(--text-bright); }
+    .info-box ul { list-style: none; padding: 0; margin: 8px 0 0 0; }
+    .info-box ul li { margin-bottom: 4px; padding-left: 14px; position: relative; }
+    .info-box ul li::before { content: "▸"; color: var(--green); position: absolute; left: 0; }
+
+    .vote-btn[disabled] { opacity: 0.4; cursor: not-allowed; }
+    .admin-modal-overlay { position: fixed; inset: 0; background: rgba(0,5,13,0.85); z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .admin-modal { background: var(--card); border: 1px solid var(--neon); max-width: 520px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 20px; box-shadow: 0 0 30px var(--neon-glow); }
+    .admin-modal h2 { color: var(--neon); font-size: 1.05em; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 14px; text-shadow: 0 0 10px var(--neon-glow); }
+    .admin-field { margin-bottom: 12px; }
+    .admin-field label { display: block; font-size: 0.72em; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+    .admin-field input, .admin-field textarea { width: 100%; background: #00102b; border: 1px solid var(--border); color: var(--text-bright); font-family: inherit; padding: 8px; font-size: 0.85em; }
+    .admin-field textarea { min-height: 70px; resize: vertical; }
+    .admin-actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+    .admin-close { background: transparent; border: 1px solid var(--text-dim); color: var(--text-dim); }
+    .admin-opt-row { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
+    .admin-opt-row input { flex: 1; }
+    .admin-opt-row .opt-remove { flex: 0 0 auto; width: 34px; padding: 8px 0; border: 1px solid var(--red); color: var(--red); background: transparent; cursor: pointer; font-family: inherit; }
+    .admin-opt-add { margin-bottom: 14px; }
+    .admin-row-2 { display: flex; gap: 10px; flex-wrap: wrap; }
+    .admin-row-2 > div { flex: 1; min-width: 160px; }
+
+    #card-content .card-head { border: 1px solid var(--green); animation: flash 2s infinite; }
+    #card-content .card-head .dot { background: var(--green); box-shadow: 0 0 10px var(--green); }
+    @keyframes flash { 0% { box-shadow: 0 0 5px var(--green); } 50% { box-shadow: 0 0 20px var(--green); } 100% { box-shadow: 0 0 5px var(--green); } }
+
+    .content-item { border: 1px solid var(--border); padding: 10px 12px; margin-bottom: 6px; background: #00102b; }
+    .content-title { font-weight: 900; font-size: 1.25em; color: var(--neon); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; text-shadow: 0 0 10px var(--neon-glow); word-wrap: break-word; overflow-wrap: break-word; }
+    .mirror-link { color: var(--neon); text-decoration: none; padding: 10px 16px; border: 1px solid var(--neon); font-size: 0.88em; font-weight: 700; text-transform: uppercase; transition: all 0.2s; background: rgba(0,100,236,0.1); display: inline-block; margin-bottom: 8px; }
+    .mirror-link:hover { background: var(--neon-glow); box-shadow: 0 0 14px var(--neon-glow); }
+
+    .footer { text-align: center; padding: 24px 18px; font-size: 0.75em; color: var(--text-dark); text-transform: uppercase; letter-spacing: 2px; border-top: 1px solid var(--border); flex-shrink: 0; margin-top: auto; }
+
+    .cards-hidden .card, .cards-hidden .hero { display: none !important; }
+
+    @media (max-width: 640px) { .hero h1 { font-size: 2.2em; } .hero img.mascot { width: 120px; height: 120px; } }
+    @media (max-width: 400px) { .hero h1 { font-size: 1.8em; } }
+    .admin-field select { width: 100%; background: #00102b; border: 1px solid var(--border); color: var(--text-bright); font-family: inherit; padding: 8px; font-size: 0.85em; }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="topbar">
+      <button class="topbar-btn active" id="btn-main">◈ HOME</button>
+      <button class="topbar-btn" id="btn-about">◈ ABOUT</button>
+      <button class="topbar-btn" id="btn-contact">◈ CONTACT</button>
+      <button class="topbar-btn hidden" id="btn-admin">◈ ADMIN</button>
+    </div>
+
+    <header class="hero">
+      <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='150' height='150'><rect width='150' height='150' fill='%23001664'/><text x='50%25' y='54%25' font-family='Courier New, monospace' font-size='64' font-weight='900' fill='%230064ec' text-anchor='middle' dominant-baseline='middle'>A</text></svg>" alt="ANNLYNN Mascot" class="mascot">
+      <h1>ANNLYNN</h1>
+      <div class="tag">placeholder tagline <span class="blink">_</span></div>
+      <div id="status">system online</div>
+    </header>
+
+    <div class="sec-drop" id="sec-about">
+      <div class="sec-head">◈ ABOUT</div>
+      <div class="sec-body"><div class="about-text">
+        <p>(placeholder — texto sobre o projeto entra aqui)</p>
+        <p>(placeholder — segundo parágrafo, história/missão)</p>
+        <p>(placeholder — call to action)</p>
+      </div></div>
+    </div>
+
+    <div class="sec-drop" id="sec-contact">
+      <div class="sec-head">◈ CONTACT</div>
+      <div class="sec-body">
+        <div class="about-text">
+          <p>(placeholder — como entrar em contato)</p>
+          <p>(placeholder — email / social / formulário)</p>
+        </div>
+      </div>
+    </div>
+
+    <section class="card" id="card-token">
+      <div class="ca-bar">
+        <span class="ca-label">CA:</span>
+        <span id="ca-addr">https://www.youtube.com/watch?v=dQw4w9WgXcQ</span>
+        <button class="btn" id="ca-copy">COPY</button>
+      </div>
+      <div class="card-head" onclick="toggleCard('token')"><div class="dot"></div> TOKEN INFO <span class="toggle">▼</span></div>
+      <div class="card-body">
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">Total Supply</div><div class="info-value neon" id="disp-supply">21M</div></div>
+          <div class="info-item">
+            <div class="info-label">Security</div>
+            <div class="info-value positive" id="disp-security" style="font-size: 0.85em; line-height: 1.5;">LP Burned ✓<br>Mint Revoked ✓<br>Freeze Revoked ✓</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Taxes</div>
+            <div class="info-value positive" id="disp-taxes" style="font-size: 0.9em;">Buy: 0%<br>Sell: 0%</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="card-trade">
+      <div class="card-head" onclick="toggleCard('trade')"><div class="dot"></div> TRADE <span class="toggle">▼</span></div>
+      <div class="card-body"><div class="trade-grid" id="links"><a href="#" target="_blank" rel="noopener">Coinbase</a><a href="#" target="_blank" rel="noopener">CoinMarketCap</a><a href="#" target="_blank" rel="noopener">CoinGecko</a><a href="#" target="_blank" rel="noopener">Blockchain Explorer</a></div></div>
+    </section>
+
+    <section class="card" id="card-content">
+      <div class="card-head" onclick="toggleCard('content')"><div class="dot"></div> CONTENT <span class="toggle">▼</span></div>
+      <div class="card-body" id="content">
+        <div class="content-item">
+          <div class="content-title">ELDEN RING</div>
+          <div>
+            <a class="mirror-link" href="https://store.steampowered.com/app/1245620/ELDEN_RING/" target="_blank" rel="noopener">▸ steam page</a>
+          </div>
+        </div>
+        <div class="content-item">
+          <div class="content-title">BALDUR'S GATE 3</div>
+          <div>
+            <a class="mirror-link" href="https://store.steampowered.com/app/1086940/Baldurs_Gate_3/" target="_blank" rel="noopener">▸ steam page</a>
+          </div>
+        </div>
+        <div class="content-item">
+          <div class="content-title">CYBERPUNK 2077</div>
+          <div>
+            <a class="mirror-link" href="https://store.steampowered.com/app/1091500/Cyberpunk_2077/" target="_blank" rel="noopener">▸ steam page</a>
+          </div>
+        </div>
+        <div class="content-item">
+          <div class="content-title">RED DEAD REDEMPTION 2</div>
+          <div>
+            <a class="mirror-link" href="https://store.steampowered.com/app/1174180/Red_Dead_Redemption_2/" target="_blank" rel="noopener">▸ steam page</a>
+          </div>
+        </div>
+        <div class="content-item">
+          <div class="content-title">GOD OF WAR</div>
+          <div>
+            <a class="mirror-link" href="https://store.steampowered.com/app/1593500/God_of_War/" target="_blank" rel="noopener">▸ steam page</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="card-poll">
+      <div class="card-head" onclick="toggleCard('poll')"><div class="dot"></div> POLL <span class="toggle">▼</span></div>
+      <div class="card-body" id="poll">
+        <div class="poll-badge live" id="disp-poll-badge">▸ LIVE</div>
+        <div class="poll-title" id="disp-poll-title">Fortnite VS PUBG</div>
+        <div class="poll-meta" id="disp-poll-meta">0 votos</div>
+        <div id="poll-choices"></div>
+        <div class="info-box">
+          <strong>▸ HOW VOTING WORKS</strong>
+          <ul>
+            <li>(placeholder) Explique aqui como o voto funciona.</li>
+            <li>(placeholder) Regra 2.</li>
+            <li>(placeholder) Regra 3.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="footer">ANNLYNN</footer>
+
+  <div class="admin-modal-overlay hidden" id="admin-overlay">
+    <div class="admin-modal">
+      <div id="admin-password-step">
+        <h2>◈ ADMIN LOGIN</h2>
+        <div class="admin-field">
+          <label>Entre com a conta Google de admin</label>
+        </div>
+        <div class="admin-actions">
+          <button class="btn" id="admin-password-submit">ENTRAR COM GOOGLE</button>
+          <button class="btn admin-close" id="admin-cancel-1">CANCELAR</button>
+        </div>
+        <div id="admin-password-error" style="color: var(--red); font-size: 0.8em; margin-top: 8px; word-break: break-all;"></div>
+      </div>
+      <div id="admin-edit-step" class="hidden">
+        <h2>◈ PAINEL ADMIN</h2>
+        <div class="admin-field"><label>CA (token info)</label><input type="text" id="admin-ca"></div>
+        <div class="admin-field"><label>Total Supply</label><input type="text" id="admin-supply"></div>
+        <div class="admin-field"><label>Security (um por linha)</label><textarea id="admin-security"></textarea></div>
+        <div class="admin-field"><label>Buy Tax</label><input type="text" id="admin-buytax"></div>
+        <div class="admin-field"><label>Sell Tax</label><input type="text" id="admin-selltax"></div>
+        <div class="admin-field"><label>Trade links (Nome|URL, um por linha)</label><textarea id="admin-trade"></textarea></div>
+        <div class="admin-field"><label>Content items (Título|URL, um por linha)</label><textarea id="admin-content" style="min-height:110px;"></textarea></div>
+        <div class="admin-field"><label>Poll — título</label><input type="text" id="admin-poll-title"></div>
+        <div class="admin-field">
+          <label>Opções da poll</label>
+          <div id="admin-poll-options"></div>
+          <button class="btn admin-opt-add" id="admin-poll-add-option" type="button">+ ADICIONAR OPÇÃO</button>
+        </div>
+        <div class="admin-row-2">
+          <div class="admin-field"><label>Encerra em (dia/hora/segundo)</label><input type="datetime-local" step="1" id="admin-poll-endsat"></div>
+          <div class="admin-field">
+            <label>Modo</label>
+            <select id="admin-poll-override">
+              <option value="auto">Automático (segue o timer)</option>
+              <option value="live">Forçar LIVE</option>
+              <option value="ended">Forçar ENDED</option>
+            </select>
+          </div>
+        </div>
+        <div class="admin-field">
+          <button class="btn" id="admin-poll-start" type="button">START POLL (começa agora)</button>
+          <span id="admin-poll-started-info" style="font-size: 0.78em; color: var(--text-dim); margin-left: 8px;"></span>
+        </div>
+        <div class="admin-actions">
+          <button class="btn" id="admin-save">SALVAR</button>
+          <button class="btn admin-close" id="admin-cancel-2">FECHAR</button>
+        </div>
+        <div id="admin-save-status" style="font-size: 0.8em; margin-top: 8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleSec(id) {
+      const el = document.getElementById('sec-' + id);
+      const btn = document.getElementById('btn-' + id);
+      document.querySelectorAll('.sec-drop').forEach(s => s.id !== 'sec-' + id && s.classList.remove('visible'));
+      document.querySelectorAll('.topbar-btn').forEach(b => b.id !== 'btn-' + id && b.classList.remove('active'));
+
+      const wrapper = document.querySelector('.wrapper');
+      if (el.classList.contains('visible')) {
+        el.classList.remove('visible');
+        if (btn) btn.classList.remove('active');
+        document.getElementById('btn-main').classList.add('active');
+        wrapper.classList.remove('cards-hidden');
+      } else {
+        el.classList.add('visible');
+        if (btn) btn.classList.add('active');
+        wrapper.classList.add('cards-hidden');
+      }
+    }
+    document.getElementById('btn-about').onclick = () => toggleSec('about');
+    document.getElementById('btn-contact').onclick = () => toggleSec('contact');
+    document.getElementById('btn-main').onclick = () => {
+      document.querySelectorAll('.sec-drop').forEach(s => s.classList.remove('visible'));
+      document.querySelectorAll('.topbar-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('btn-main').classList.add('active');
+      document.querySelector('.wrapper').classList.remove('cards-hidden');
+    };
+    function toggleCard(id) {
+      const el = document.getElementById('card-' + id);
+      if (el) el.classList.toggle('collapsed');
+    }
+    const caCopyBtn = document.getElementById('ca-copy');
+    if (caCopyBtn) {
+      caCopyBtn.onclick = () => {
+        const text = document.getElementById('ca-addr').textContent.trim();
+        navigator.clipboard.writeText(text).then(() => {
+          const original = caCopyBtn.textContent;
+          caCopyBtn.textContent = 'COPIED';
+          setTimeout(() => { caCopyBtn.textContent = original; }, 1500);
+        });
+      };
+    }
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.onclick = () => {
+        const text = btn.getAttribute('data-copy') || '';
+        navigator.clipboard.writeText(text).then(() => {
+          btn.classList.add('copied');
+          const original = btn.textContent;
+          btn.textContent = 'COPIED';
+          setTimeout(() => { btn.textContent = original; btn.classList.remove('copied'); }, 1500);
+        });
+      };
+    });
+
+  </script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBrF6YkZeoT_L4I8qCMTxmpbZKbz7qUqps",
+      authDomain: "annlynn-54551.firebaseapp.com",
+      projectId: "annlynn-54551",
+      storageBucket: "annlynn-54551.firebasestorage.app",
+      messagingSenderId: "584819786796",
+      appId: "1:584819786796:web:87ebb4722709570843bd89"
+    };
+
+    // Cole aqui o UID da sua conta Google (aparece ao entrar no ADMIN pela primeira vez).
+    // O mesmo UID tem que estar nas regras do Firestore.
+    const ADMIN_UID = '';
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const defaults = {
+      token: {
+        ca: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        supply: '21M',
+        security: ['LP Burned ✓', 'Mint Revoked ✓', 'Freeze Revoked ✓'],
+        buyTax: '0%', sellTax: '0%',
+        trade: [{ label: 'Coinbase', url: '#' }, { label: 'CoinMarketCap', url: '#' }, { label: 'CoinGecko', url: '#' }, { label: 'Blockchain Explorer', url: '#' }]
+      },
+      content: [
+        { title: 'ELDEN RING', url: 'https://store.steampowered.com/app/1245620/ELDEN_RING/' },
+        { title: "BALDUR'S GATE 3", url: 'https://store.steampowered.com/app/1086940/Baldurs_Gate_3/' },
+        { title: 'CYBERPUNK 2077', url: 'https://store.steampowered.com/app/1091500/Cyberpunk_2077/' },
+        { title: 'RED DEAD REDEMPTION 2', url: 'https://store.steampowered.com/app/1174180/Red_Dead_Redemption_2/' },
+        { title: 'GOD OF WAR', url: 'https://store.steampowered.com/app/1593500/God_of_War/' }
+      ],
+      poll: {
+        title: 'Fortnite VS PUBG',
+        options: [
+          { id: 'opt_fortnite', name: 'Fortnite', url: 'https://example.com/vote-fortnite' },
+          { id: 'opt_pubg', name: 'PUBG', url: 'https://example.com/vote-pubg' }
+        ],
+        startedAt: null,
+        endsAt: null,
+        override: 'auto'
+      }
+    };
+    let state = JSON.parse(JSON.stringify(defaults));
+    let voteCounts = {};
+    let myVote = null;
+    let draftOptions = [];
+    let draftStartedAt = null;
+
+    const $ = id => document.getElementById(id);
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function fmtDateTime(ms) {
+      const d = new Date(ms);
+      return pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + '/' + d.getFullYear() + ' - ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    }
+    function toDatetimeLocal(ms) {
+      if (!ms) return '';
+      const d = new Date(ms);
+      return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + 'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+    }
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function safeUrl(u) {
+      u = String(u || '').trim();
+      return (u === '#' || /^https?:\/\//i.test(u)) ? u : '#';
+    }
+    function computePollStatus(poll) {
+      if (poll.override === 'live') return 'live';
+      if (poll.override === 'ended') return 'ended';
+      if (!poll.startedAt) return 'pending';
+      if (poll.endsAt && Date.now() >= poll.endsAt) return 'ended';
+      return 'live';
+    }
+    function isAdmin() {
+      const u = auth.currentUser;
+      return !!(u && !u.isAnonymous && ADMIN_UID && u.uid === ADMIN_UID);
+    }
+
+    function renderToken() {
+      $('ca-addr').textContent = state.token.ca;
+      $('disp-supply').textContent = state.token.supply;
+      $('disp-security').innerHTML = (state.token.security || []).map(esc).join('<br>');
+      $('disp-taxes').innerHTML = 'Buy: ' + esc(state.token.buyTax) + '<br>Sell: ' + esc(state.token.sellTax);
+      const linksEl = $('links');
+      linksEl.innerHTML = '';
+      (state.token.trade || []).forEach(t => {
+        const a = document.createElement('a');
+        a.href = safeUrl(t.url); a.target = '_blank'; a.rel = 'noopener'; a.textContent = t.label;
+        linksEl.appendChild(a);
+      });
+    }
+
+    function renderContent() {
+      const el = $('content');
+      el.innerHTML = '';
+      (state.content || []).forEach(it => {
+        const div = document.createElement('div'); div.className = 'content-item';
+        const titleDiv = document.createElement('div'); titleDiv.className = 'content-title'; titleDiv.textContent = it.title;
+        const linkWrap = document.createElement('div');
+        const a = document.createElement('a'); a.className = 'mirror-link'; a.href = safeUrl(it.url); a.target = '_blank'; a.rel = 'noopener'; a.textContent = '▸ steam page';
+        linkWrap.appendChild(a); div.appendChild(titleDiv); div.appendChild(linkWrap); el.appendChild(div);
+      });
+    }
+
+    function renderPoll() {
+      const status = computePollStatus(state.poll);
+      const badgeEl = $('disp-poll-badge');
+      badgeEl.className = 'poll-badge ' + (status === 'live' ? 'live' : status === 'ended' ? 'ended' : 'pending');
+      if (status === 'live') badgeEl.textContent = '▸ LIVE';
+      else if (status === 'pending') badgeEl.textContent = '▸ NOT STARTED';
+      else badgeEl.textContent = '▸ ' + (state.poll.endsAt ? ('ENDED (' + fmtDateTime(state.poll.endsAt) + ')') : 'ENDED');
+
+      $('disp-poll-title').textContent = state.poll.title;
+
+      const options = state.poll.options || [];
+      const total = options.reduce((a, o) => a + (voteCounts[o.id] || 0), 0);
+      let winnerId = null, winnerVotes = -1, tie = false;
+      options.forEach(o => {
+        const v = voteCounts[o.id] || 0;
+        if (v > winnerVotes) { winnerVotes = v; winnerId = o.id; tie = false; }
+        else if (v === winnerVotes) tie = true;
+      });
+
+      const container = $('poll-choices');
+      container.innerHTML = '';
+      options.forEach(o => {
+        const votes = voteCounts[o.id] || 0;
+        const pct = total ? Math.round(votes / total * 100) : 0;
+        const isWinner = total > 0 && !tie && o.id === winnerId;
+        const row = document.createElement('div');
+        row.className = 'choice-row' + (isWinner ? ' winning' : '');
+        row.innerHTML =
+          '<div class="choice-top"><span class="choice-name' + (isWinner ? ' winner' : '') + '">' + esc(o.name) + '</span>' +
+          '<span class="choice-stats">' + votes + ' <span class="pct">' + pct + '%</span></span></div>' +
+          '<div class="bar-track"><div class="bar-fill' + (isWinner ? ' winner' : '') + '" style="width:' + pct + '%"></div></div>' +
+          '<div class="choice-footer"><span class="choice-addr">vote at: <a class="addr" href="' + esc(safeUrl(o.url)) + '" target="_blank" rel="noopener">' + esc((o.url || '').replace(/^https?:\/\//, '')) + '</a></span>' +
+          '<button class="btn vote-btn" data-id="' + esc(o.id) + '">' + (myVote === o.id ? 'VOTADO ✓' : 'VOTE') + '</button></div>';
+        container.appendChild(row);
+      });
+
+      let metaExtra = total + ' votos';
+      if (total > 0 && !tie) {
+        const w = options.find(o => o.id === winnerId);
+        if (w) metaExtra += ' · <span class="leading">▸ ' + esc(w.name) + ' leading</span>';
+      } else if (total > 0 && tie) metaExtra += ' · empate';
+      $('disp-poll-meta').innerHTML = metaExtra;
+
+      container.querySelectorAll('.vote-btn').forEach(btn => {
+        const canVote = status === 'live';
+        btn.disabled = !canVote;
+        btn.title = canVote ? '' : 'Votação não está aberta';
+        btn.onclick = () => castVote(btn.getAttribute('data-id'));
+      });
+    }
+
+    function renderAll() { renderToken(); renderContent(); renderPoll(); }
+
+    async function loadAll() {
+      try { const d = await getDoc(doc(db, 'token', 'info')); if (d.exists()) state.token = Object.assign({}, state.token, d.data()); } catch (e) {}
+      try { const d = await getDoc(doc(db, 'content', 'list')); if (d.exists() && d.data().items) state.content = d.data().items; } catch (e) {}
+      try { const d = await getDoc(doc(db, 'poll', 'config')); if (d.exists()) state.poll = Object.assign({}, state.poll, d.data()); } catch (e) {}
+      try {
+        const snap = await getDocs(collection(db, 'votes'));
+        voteCounts = {}; myVote = null;
+        const uid = auth.currentUser && auth.currentUser.uid;
+        snap.forEach(d => {
+          const data = d.data();
+          if (data && data.choice) voteCounts[data.choice] = (voteCounts[data.choice] || 0) + 1;
+          if (uid && d.id === uid) myVote = data.choice;
+        });
+      } catch (e) {}
+      renderAll();
+    }
+
+    async function castVote(optionId) {
+      if (!optionId || computePollStatus(state.poll) !== 'live') return;
+      const st = $('status');
+      try {
+        if (!auth.currentUser) await signInAnonymously(auth);
+        await setDoc(doc(db, 'votes', auth.currentUser.uid), { choice: optionId });
+        myVote = optionId;
+        await loadAll();
+      } catch (e) {
+        st.style.color = 'var(--red)'; st.textContent = 'erro ao votar';
+        setTimeout(() => { st.style.color = ''; st.textContent = 'system online'; }, 3000);
+      }
+    }
+
+    // ===== ADMIN =====
+    const btnAdmin = $('btn-admin');
+    const overlay = $('admin-overlay');
+    const stepLogin = $('admin-password-step');
+    const stepEdit = $('admin-edit-step');
+
+    function showLogin() { stepLogin.classList.remove('hidden'); stepEdit.classList.add('hidden'); $('admin-password-error').textContent = ''; }
+    function showEdit() { stepLogin.classList.add('hidden'); stepEdit.classList.remove('hidden'); fillAdminForm(); }
+    function openAdmin() { overlay.classList.remove('hidden'); if (isAdmin()) showEdit(); else showLogin(); }
+    function closeAdmin() { overlay.classList.add('hidden'); }
+
+    function renderAdminOptions() {
+      const box = $('admin-poll-options');
+      box.innerHTML = '';
+      draftOptions.forEach((o, i) => {
+        const row = document.createElement('div'); row.className = 'admin-opt-row';
+        const n = document.createElement('input'); n.type = 'text'; n.placeholder = 'Nome'; n.value = o.name || '';
+        n.oninput = () => { draftOptions[i].name = n.value; };
+        const u = document.createElement('input'); u.type = 'text'; u.placeholder = 'URL'; u.value = o.url || '';
+        u.oninput = () => { draftOptions[i].url = u.value; };
+        const r = document.createElement('button'); r.type = 'button'; r.className = 'opt-remove'; r.textContent = '×';
+        r.onclick = () => { draftOptions.splice(i, 1); renderAdminOptions(); };
+        row.appendChild(n); row.appendChild(u); row.appendChild(r); box.appendChild(row);
+      });
+    }
+    function updateStartedInfo() {
+      $('admin-poll-started-info').textContent = draftStartedAt ? ('iniciada em ' + fmtDateTime(draftStartedAt)) : 'ainda não iniciada';
+    }
+    function fillAdminForm() {
+      $('admin-ca').value = state.token.ca;
+      $('admin-supply').value = state.token.supply;
+      $('admin-security').value = (state.token.security || []).join('\n');
+      $('admin-buytax').value = state.token.buyTax;
+      $('admin-selltax').value = state.token.sellTax;
+      $('admin-trade').value = (state.token.trade || []).map(t => t.label + '|' + t.url).join('\n');
+      $('admin-content').value = (state.content || []).map(c => c.title + '|' + c.url).join('\n');
+      $('admin-poll-title').value = state.poll.title;
+      draftOptions = (state.poll.options || []).map(o => Object.assign({}, o));
+      renderAdminOptions();
+      $('admin-poll-endsat').value = toDatetimeLocal(state.poll.endsAt);
+      $('admin-poll-override').value = state.poll.override || 'auto';
+      draftStartedAt = state.poll.startedAt || null;
+      updateStartedInfo();
+    }
+    function parseLines(txt, a, b) {
+      return txt.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+        const p = l.split('|'); const o = {};
+        o[a] = (p[0] || '').trim(); o[b] = (p[1] || '#').trim(); return o;
+      });
+    }
+
+    async function saveAll() {
+      const statusEl = $('admin-save-status');
+      statusEl.style.color = 'var(--text-dim)'; statusEl.textContent = 'Salvando...';
+      const newToken = {
+        ca: $('admin-ca').value,
+        supply: $('admin-supply').value,
+        security: $('admin-security').value.split('\n').map(s => s.trim()).filter(Boolean),
+        buyTax: $('admin-buytax').value,
+        sellTax: $('admin-selltax').value,
+        trade: parseLines($('admin-trade').value, 'label', 'url')
+      };
+      const newContent = parseLines($('admin-content').value, 'title', 'url');
+      const endsVal = $('admin-poll-endsat').value;
+      const newPoll = {
+        title: $('admin-poll-title').value,
+        options: draftOptions.filter(o => (o.name || '').trim()).map(o => ({
+          id: o.id || ('opt_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+          name: o.name.trim(), url: (o.url || '#').trim() || '#'
+        })),
+        startedAt: draftStartedAt || null,
+        endsAt: endsVal ? new Date(endsVal).getTime() : null,
+        override: $('admin-poll-override').value
+      };
+      try {
+        await setDoc(doc(db, 'token', 'info'), newToken);
+        await setDoc(doc(db, 'content', 'list'), { items: newContent });
+        await setDoc(doc(db, 'poll', 'config'), newPoll);
+        state.token = newToken; state.content = newContent; state.poll = newPoll;
+        renderAll();
+        statusEl.style.color = 'var(--green)'; statusEl.textContent = 'Salvo!';
+      } catch (e) {
+        statusEl.style.color = 'var(--red)'; statusEl.textContent = 'Erro ao salvar (só o admin pode editar).';
+      }
+    }
+
+    btnAdmin.onclick = openAdmin;
+    $('admin-cancel-1').onclick = closeAdmin;
+    $('admin-cancel-2').onclick = closeAdmin;
+    $('admin-poll-add-option').onclick = () => {
+      draftOptions.push({ id: 'opt_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: '', url: '' });
+      renderAdminOptions();
+    };
+    $('admin-poll-start').onclick = () => {
+      draftStartedAt = Date.now();
+      $('admin-poll-override').value = 'auto';
+      updateStartedInfo();
+      saveAll();
+    };
+    $('admin-save').onclick = saveAll;
+    $('admin-password-submit').onclick = async () => {
+      const err = $('admin-password-error');
+      err.style.color = 'var(--red)'; err.textContent = '';
+      try {
+        const r = await signInWithPopup(auth, new GoogleAuthProvider());
+        if (isAdmin()) { showEdit(); await loadAll(); }
+        else if (!ADMIN_UID) { err.style.color = 'var(--text-bright)'; err.textContent = 'Seu UID: ' + r.user.uid + ' — cole em ADMIN_UID no código e nas regras do Firestore.'; }
+        else err.textContent = 'Esta conta não é admin.';
+      } catch (e) {
+        err.textContent = 'Falha no login: ' + (e.code || e.message);
+      }
+    };
+
+    // ===== INIT =====
+    renderAll();
+    await new Promise(res => { const un = onAuthStateChanged(auth, () => { un(); res(); }); });
+    if (isAdmin() || location.hash === '#admin') btnAdmin.classList.remove('hidden');
+    await loadAll();
+    setInterval(renderPoll, 15000);
+  </script>
+</body>
+</html>
