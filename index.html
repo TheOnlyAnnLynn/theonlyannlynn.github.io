@@ -320,7 +320,7 @@ const firebaseConfig = {
 const ADMIN_UID = 'dy3RJeLdm5Ot7TC3ypouNj9McD62';
 
 // Path of the (obfuscated) admin module. Not linked anywhere else on the page.
-const ADMIN_MODULE = './a7f3k.js';
+const ADMIN_MODULE = './a7f3k.js?v=' + Date.now();
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
