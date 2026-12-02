@@ -1,947 +1,660 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0d0507">
-  <title>ANNLYNN</title>
-    <link rel="icon" type="image/png" href="AnnLynn%20Sabrina.png">
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --bg: #0d0507; --card: #2b0a12; --border: #6b1d2b;
-      --neon: #e5384f; --neon-dim: #b82a3e; --neon-glow: rgba(229,56,79,0.28);
-      --green: #a9d3ee; --green-dim: #7fb2d4; --green-glow: rgba(169,211,238,0.25);
-      --red: #ff6b6b; --text: #d6bfae; --text-bright: #fbf1dc; --text-dim: #a08a7c; --text-dark: #6e5a52;
-      --amber: #f2dfb0; --amber-dim: #b45309;
-      color-scheme: dark;
-    }
-    html, body { height: 100%; }
-    body {
-      font-family: "Courier New", "Lucida Console", Monaco, monospace;
-      background: var(--bg); color: var(--text);
-      min-height: 100vh; line-height: 1.6;
-      display: flex; flex-direction: column;
-      overflow-x: hidden;
-      padding-top: env(safe-area-inset-top, 0px);
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-    }
-    body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: repeating-linear-gradient(0deg, transparent, transparent 4px, rgba(0,0,0,0.04) 4px, rgba(0,0,0,0.04) 8px); pointer-events: none; z-index: 9999; }
-    body::after { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(rgba(229,56,79,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(229,56,79,0.03) 1px, transparent 1px); background-size: 48px 48px; pointer-events: none; z-index: -1; }
-
-    .wrapper { max-width: 860px; width: 100%; margin: 0 auto; padding: 12px 16px; flex: 1 0 auto; display: flex; flex-direction: column; }
-    .hidden { display: none !important; }
-
-    .topbar { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
-    .topbar-btn { background: transparent; border: 1px solid var(--border); color: var(--text-dim); padding: 7px 16px; cursor: pointer; font-family: inherit; font-size: 0.85em; text-transform: uppercase; letter-spacing: 1px; transition: all 0.2s; }
-    .topbar-btn:hover, .topbar-btn.active { border-color: var(--neon); color: var(--neon); box-shadow: 0 0 10px var(--neon-glow); }
-
-    .hero { text-align: center; padding: 20px 12px 22px; position: relative; margin-bottom: 16px; }
-    .hero::after { content: ""; position: absolute; bottom: 0; left: 8%; right: 8%; height: 2px; background: linear-gradient(90deg, transparent, var(--neon), var(--green), transparent); }
-    .hero img.mascot { width: 150px; height: 150px; border-radius: 50%; margin-bottom: 12px; box-shadow: 0 0 30px var(--neon-glow); border: 2px solid var(--neon); object-fit: cover; }
-    .hero h1 { font-size: 3em; font-weight: 900; letter-spacing: 4px; text-transform: uppercase; color: var(--neon); text-shadow: 0 0 30px var(--neon-glow); }
-    .hero .tag { color: var(--text-dim); font-size: 0.9em; margin-top: 8px; letter-spacing: 2px; }
-    .hero .tag .blink { animation: blink 1s infinite; color: var(--green); }
-    @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
-    #status { color: var(--green); font-size: 0.85em; min-height: 18px; margin-top: 6px; letter-spacing: 1px; }
-    #status.connecting { color: var(--amber); animation: status-pulse 1.2s infinite; }
-    @keyframes status-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
-
-    .sec-drop { background: var(--card); border: 1px solid var(--border); margin-bottom: 10px; display: none; }
-    .sec-drop.visible { display: block; }
-    .sec-head { padding: 10px 16px; font-size: 0.9em; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: var(--green); border-bottom: 1px solid var(--border); }
-    .sec-body { padding: 14px 16px; }
-    .about-text { font-size: 0.95em; color: var(--text-dim); line-height: 1.9; word-wrap: break-word; overflow-wrap: break-word; }
-    .about-text strong { color: var(--text-bright); }
-
-    .card { background: var(--card); border: 1px solid var(--border); margin-bottom: 10px; position: relative; }
-    .card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--neon), transparent); }
-    .card-head { padding: 10px 16px; font-size: 0.9em; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: var(--green); display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; border-bottom: 1px solid var(--border); }
-    .card-head:hover { background: rgba(169,211,238,0.04); }
-    .card-head .dot { width: 6px; height: 6px; background: var(--green); box-shadow: 0 0 8px var(--green); flex-shrink: 0; }
-    .card-head .toggle { margin-left: auto; transition: transform 0.2s; font-size: 0.7em; color: var(--text-dim); }
-    .card.collapsed .card-head .toggle { transform: rotate(-90deg); }
-    .card.collapsed .card-head { border-bottom: none; }
-    .card-body { padding: 14px 16px; }
-    .card.collapsed .card-body { display: none; }
-
-    /* loading state: hides content until Firebase responds */
-    .card-body.loading > * { display: none !important; }
-    .card-body.loading::before { content: "loading..."; color: var(--text-dim); font-size: 0.9em; letter-spacing: 1px; animation: status-pulse 1.2s infinite; }
-
-    .ca-bar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--border); background: rgba(229,56,79,0.05); flex-wrap: wrap; }
-    .ca-label { font-size: 0.8em; font-weight: 700; color: var(--green); text-transform: uppercase; letter-spacing: 2px; }
-    #ca-addr { font-size: 0.85em; color: var(--neon); word-break: break-all; flex: 1; min-width: 0; text-shadow: 0 0 8px var(--neon-glow); }
-    #ca-addr.loading { color: var(--text-dim); text-shadow: none; animation: status-pulse 1.2s infinite; }
-    #ca-copy.loading { opacity: 0.4; cursor: not-allowed; }
-
-    .btn { background: transparent; border: 1px solid var(--neon); color: var(--neon); padding: 8px 20px; cursor: pointer; font-family: inherit; font-size: 0.85em; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; transition: all 0.2s; white-space: nowrap; }
-    .btn:hover { background: var(--neon-glow); box-shadow: 0 0 12px var(--neon-glow); }
-
-    .info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
-    .info-item { background: #1a060b; border: 1px solid var(--border); padding: 12px; }
-    .info-label { font-size: 0.72em; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
-    .info-value { font-size: 1.1em; color: var(--text-bright); font-weight: 700; word-break: break-all; }
-    .info-value.positive { color: var(--green); }
-    .info-value.neon { color: var(--neon); }
-
-    .trade-grid { display: flex; gap: 6px; flex-wrap: wrap; }
-    .trade-grid a {
-      color: var(--green);
-      text-decoration: none;
-      padding: 8px 16px;
-      border: 1px solid var(--green);
-      font-size: 0.85em;
-      text-transform: uppercase;
-      transition: all 0.2s;
-      animation: pulse-green 2s infinite;
-    }
-    @keyframes pulse-green {
-      0% { box-shadow: 0 0 0px rgba(169,211,238,0); }
-      50% { box-shadow: 0 0 15px var(--green); }
-      100% { box-shadow: 0 0 0px rgba(169,211,238,0); }
-    }
-    .trade-grid a:hover { background: rgba(169,211,238,0.1); }
-
-    @media (max-width: 640px) { .info-grid { grid-template-columns: 1fr 1fr; } }
-    @media (max-width: 400px) { .info-grid { grid-template-columns: 1fr; } }
-
-    .poll-badge { display: inline-block; padding: 3px 14px; font-size: 0.82em; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
-    .poll-badge.live { color: var(--green); border: 1px solid var(--green); animation: pulse 2s infinite; }
-    @keyframes pulse { 0%, 100% { box-shadow: none; } 50% { box-shadow: 0 0 14px var(--green-glow); } }
-    .poll-badge.ended { color: var(--red); border: 1px solid var(--red); }
-    .poll-badge.pending { color: var(--amber); border: 1px solid var(--amber); }
-    .poll-title { font-size: 1.4em; font-weight: 700; color: var(--text-bright); margin-bottom: 4px; word-wrap: break-word; overflow-wrap: break-word; }
-    .poll-meta { font-size: 0.82em; color: var(--text-dim); margin-bottom: 14px; }
-    .leading { color: var(--green); font-weight: 700; }
-    .choice-row { border: 1px solid var(--border); padding: 12px 14px; margin-bottom: 8px; background: #1a060b; }
-    .choice-row:hover { border-color: var(--neon); }
-    .choice-row.winning { border-color: var(--green); box-shadow: 0 0 10px var(--green-glow); }
-    .choice-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; gap: 10px; }
-    .choice-name { font-weight: 700; font-size: 1.1em; color: var(--text-bright); word-wrap: break-word; overflow-wrap: break-word; }
-    .choice-name.winner { color: var(--green); text-shadow: 0 0 8px var(--green-glow); }
-    .pct { color: var(--green); font-weight: 700; }
-    .bar-track { width: 100%; height: 5px; background: var(--border); margin-bottom: 8px; }
-    .bar-fill { height: 100%; background: var(--neon); transition: width 0.5s; }
-    .bar-fill.winner { background: var(--green); box-shadow: 0 0 8px var(--green-glow); }
-    .choice-footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .choice-addr { font-size: 0.85em; color: var(--text-dark); word-break: break-all; flex: 1; min-width: 100px; }
-    .choice-addr .addr { color: var(--neon); }
-    .copy-btn { background: transparent; border: 1px solid var(--neon); color: var(--neon); padding: 8px 20px; cursor: pointer; font-family: inherit; font-size: 0.82em; font-weight: 700; text-transform: uppercase; transition: all 0.2s; }
-    .copy-btn:hover { background: var(--neon-glow); box-shadow: 0 0 14px var(--neon-glow); }
-    .copy-btn.copied { background: var(--green-glow); border-color: var(--green); color: var(--green); }
-    .info-box { border: 1px solid var(--neon); background: rgba(229,56,79,0.05); padding: 14px; margin-top: 14px; font-size: 0.85em; color: var(--text); line-height: 1.9; }
-    .info-box strong { color: var(--text-bright); }
-    .info-box ul { list-style: none; padding: 0; margin: 8px 0 0 0; }
-    .info-box ul li { margin-bottom: 4px; padding-left: 14px; position: relative; }
-    .info-box ul li::before { content: "▸"; color: var(--green); position: absolute; left: 0; }
-
-    .vote-btn[disabled] { opacity: 0.4; cursor: not-allowed; }
-    .admin-modal-overlay { position: fixed; inset: 0; background: rgba(13,5,7,0.85); z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 16px; }
-    .admin-modal { background: var(--card); border: 1px solid var(--neon); max-width: 520px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 20px; box-shadow: 0 0 30px var(--neon-glow); }
-    .admin-modal h2 { color: var(--neon); font-size: 1.05em; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 14px; text-shadow: 0 0 10px var(--neon-glow); }
-    .admin-field { margin-bottom: 12px; }
-    .admin-field label { display: block; font-size: 0.72em; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
-    .admin-field input, .admin-field textarea { width: 100%; background: #1a060b; border: 1px solid var(--border); color: var(--text-bright); font-family: inherit; padding: 8px; font-size: 0.85em; }
-    .admin-field textarea { min-height: 70px; resize: vertical; }
-    .admin-actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
-    .admin-close { background: transparent; border: 1px solid var(--text-dim); color: var(--text-dim); }
-    .admin-opt-row { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
-    .admin-opt-row input { flex: 1; }
-    .admin-opt-row .opt-remove { flex: 0 0 auto; width: 34px; padding: 8px 0; border: 1px solid var(--red); color: var(--red); background: transparent; cursor: pointer; font-family: inherit; }
-    .admin-opt-add { margin-bottom: 14px; }
-    .admin-row-2 { display: flex; gap: 10px; flex-wrap: wrap; }
-    .admin-row-2 > div { flex: 1; min-width: 160px; }
-
-    #card-content .card-head { border: 1px solid var(--green); animation: flash 2s infinite; }
-    #card-content .card-head .dot { background: var(--green); box-shadow: 0 0 10px var(--green); }
-    @keyframes flash { 0% { box-shadow: 0 0 5px var(--green); } 50% { box-shadow: 0 0 20px var(--green); } 100% { box-shadow: 0 0 5px var(--green); } }
-
-    .content-item { border: 1px solid var(--border); padding: 10px 12px; margin-bottom: 6px; background: #1a060b; }
-    .content-title { font-weight: 900; font-size: 1.25em; color: var(--neon); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; text-shadow: 0 0 10px var(--neon-glow); word-wrap: break-word; overflow-wrap: break-word; }
-    .mirror-link { color: var(--neon); text-decoration: none; padding: 10px 16px; border: 1px solid var(--neon); font-size: 0.88em; font-weight: 700; text-transform: uppercase; transition: all 0.2s; background: rgba(229,56,79,0.1); display: inline-block; margin-bottom: 8px; }
-    .mirror-link:hover { background: var(--neon-glow); box-shadow: 0 0 14px var(--neon-glow); }
-
-    .footer { text-align: center; padding: 24px 18px; font-size: 0.75em; color: var(--text-dark); text-transform: uppercase; letter-spacing: 2px; border-top: 1px solid var(--border); flex-shrink: 0; margin-top: auto; }
-
-    .cards-hidden .card, .cards-hidden .hero { display: none !important; }
-
-    @media (max-width: 640px) { .hero h1 { font-size: 2.2em; } .hero img.mascot { width: 120px; height: 120px; } }
-    @media (max-width: 400px) { .hero h1 { font-size: 1.8em; } }
-    .ann-item { border: 1px solid var(--border); background: #1a060b; padding: 10px 12px; margin-bottom: 6px; }
-    .ann-date { font-size: 0.75em; color: var(--text-dim); letter-spacing: 1px; margin-bottom: 4px; }
-    .ann-title { font-weight: 900; font-size: 1.05em; color: var(--neon); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; text-shadow: 0 0 10px var(--neon-glow); word-wrap: break-word; overflow-wrap: break-word; }
-    .ann-text { font-size: 0.9em; color: var(--text); line-height: 1.7; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; }
-    .ann-empty { color: var(--text-dim); font-size: 0.9em; }
-    .ann-older-toggle { background: transparent; border: 1px solid var(--border); color: var(--green); padding: 8px 14px; cursor: pointer; font-family: inherit; font-size: 0.85em; text-transform: uppercase; letter-spacing: 1px; margin: 4px 0 10px; transition: all 0.2s; }
-    .ann-older-toggle:hover, .ann-older-toggle.open { border-color: var(--green); box-shadow: 0 0 10px var(--green-glow); }
-    .admin-section { border-top: 1px solid var(--border); margin-top: 18px; padding-top: 14px; }
-    .admin-section h3 { color: var(--green); font-size: 0.9em; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
-    .admin-section h3 small { color: var(--text-dim); font-size: 0.8em; letter-spacing: 0; text-transform: none; }
-    .admin-info { font-size: 0.82em; color: var(--text-bright); margin: 4px 0; word-break: break-word; }
-    .admin-ann-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; border: 1px solid var(--border); padding: 6px 8px; margin-bottom: 6px; font-size: 0.8em; }
-    .admin-ann-row span { flex: 1; min-width: 0; word-break: break-word; }
-    .admin-ann-row button { flex: 0 0 auto; padding: 5px 10px; border: 1px solid var(--red); color: var(--red); background: transparent; cursor: pointer; font-family: inherit; font-size: 0.85em; text-transform: uppercase; }
-    .admin-notice { border: 1px solid var(--amber); color: var(--amber); background: rgba(242,223,176,0.06); padding: 10px 12px; font-size: 0.8em; line-height: 1.6; margin-bottom: 14px; }
-    .admin-notice strong { color: var(--text-bright); }
-    .admin-field select { width: 100%; background: #1a060b; border: 1px solid var(--border); color: var(--text-bright); font-family: inherit; padding: 8px; font-size: 0.85em; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0d0507">
+<title>ANNLYNN</title>
+<link rel="icon" type="image/png" href="AnnLynn%20Sabrina.png">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0d0507; --card: #2b0a12; --border: #6b1d2b;
+  --neon: #e5384f; --neon-dim: #b82a3e; --neon-glow: rgba(229,56,79,0.28);
+  --green: #a9d3ee; --green-dim: #7fb2d4; --green-glow: rgba(169,211,238,0.25);
+  --red: #ff6b6b; --text: #d6bfae; --text-bright: #fbf1dc; --text-dim: #a08a7c; --text-dark: #6e5a52;
+  --amber: #f2dfb0; --amber-dim: #b45309;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  font-family: "Courier New", "Lucida Console", Monaco, monospace;
+  background: var(--bg); color: var(--text);
+  min-height: 100vh; line-height: 1.6;
+  display: flex; flex-direction: column;
+  overflow-x: hidden;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: repeating-linear-gradient(0deg, transparent, transparent 4px, rgba(0,0,0,0.04) 4px, rgba(0,0,0,0.04) 8px); pointer-events: none; z-index: 9999; }
+body::after { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(rgba(229,56,79,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(229,56,79,0.03) 1px, transparent 1px); background-size: 48px 48px; pointer-events: none; z-index: -1; }
+.wrapper { max-width: 860px; width: 100%; margin: 0 auto; padding: 12px 16px; flex: 1 0 auto; display: flex; flex-direction: column; }
+.hidden { display: none !important; }
+.topbar { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+.topbar-btn { background: transparent; border: 1px solid var(--border); color: var(--text-dim); padding: 7px 16px; cursor: pointer; font-family: inherit; font-size: 0.85em; text-transform: uppercase; letter-spacing: 1px; transition: all 0.2s; }
+.topbar-btn:hover, .topbar-btn.active { border-color: var(--neon); color: var(--neon); box-shadow: 0 0 10px var(--neon-glow); }
+.hero { text-align: center; padding: 20px 12px 22px; position: relative; margin-bottom: 16px; }
+.hero::after { content: ""; position: absolute; bottom: 0; left: 8%; right: 8%; height: 2px; background: linear-gradient(90deg, transparent, var(--neon), var(--green), transparent); }
+.hero img.mascot { width: 150px; height: 150px; border-radius: 50%; margin-bottom: 12px; box-shadow: 0 0 30px var(--neon-glow); border: 2px solid var(--neon); object-fit: cover; }
+.hero h1 { font-size: 3em; font-weight: 900; letter-spacing: 4px; text-transform: uppercase; color: var(--neon); text-shadow: 0 0 30px var(--neon-glow); }
+.hero .tag { color: var(--text-dim); font-size: 0.9em; margin-top: 8px; letter-spacing: 2px; }
+.hero .tag .blink { animation: blink 1s infinite; color: var(--green); }
+@keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+#status { color: var(--green); font-size: 0.85em; min-height: 18px; margin-top: 6px; letter-spacing: 1px; }
+#status.connecting { color: var(--amber); animation: status-pulse 1.2s infinite; }
+@keyframes status-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+.sec-drop { background: var(--card); border: 1px solid var(--border); margin-bottom: 10px; display: none; }
+.sec-drop.visible { display: block; }
+.sec-head { padding: 10px 16px; font-size: 0.9em; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: var(--green); border-bottom: 1px solid var(--border); }
+.sec-body { padding: 14px 16px; }
+.about-text { font-size: 0.95em; color: var(--text-dim); line-height: 1.9; word-wrap: break-word; overflow-wrap: break-word; }
+.about-text strong { color: var(--text-bright); }
+.card { background: var(--card); border: 1px solid var(--border); margin-bottom: 10px; position: relative; }
+.card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--neon), transparent); }
+.card-head { padding: 10px 16px; font-size: 0.9em; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: var(--green); display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; border-bottom: 1px solid var(--border); }
+.card-head:hover { background: rgba(169,211,238,0.04); }
+.card-head .dot { width: 6px; height: 6px; background: var(--green); box-shadow: 0 0 8px var(--green); flex-shrink: 0; }
+.card-head .toggle { margin-left: auto; transition: transform 0.2s; font-size: 0.7em; color: var(--text-dim); }
+.card.collapsed .card-head .toggle { transform: rotate(-90deg); }
+.card.collapsed .card-head { border-bottom: none; }
+.card-body { padding: 14px 16px; }
+.card.collapsed .card-body { display: none; }
+/* loading state: hides content until Firebase responds */
+.card-body.loading > * { display: none !important; }
+.card-body.loading::before { content: "loading..."; color: var(--text-dim); font-size: 0.9em; letter-spacing: 1px; animation: status-pulse 1.2s infinite; }
+.ca-bar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--border); background: rgba(229,56,79,0.05); flex-wrap: wrap; }
+.ca-label { font-size: 0.8em; font-weight: 700; color: var(--green); text-transform: uppercase; letter-spacing: 2px; }
+#ca-addr { font-size: 0.85em; color: var(--neon); word-break: break-all; flex: 1; min-width: 0; text-shadow: 0 0 8px var(--neon-glow); }
+#ca-addr.loading { color: var(--text-dim); text-shadow: none; animation: status-pulse 1.2s infinite; }
+#ca-copy.loading { opacity: 0.4; cursor: not-allowed; }
+.btn { background: transparent; border: 1px solid var(--neon); color: var(--neon); padding: 8px 20px; cursor: pointer; font-family: inherit; font-size: 0.85em; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; transition: all 0.2s; white-space: nowrap; }
+.btn:hover { background: var(--neon-glow); box-shadow: 0 0 12px var(--neon-glow); }
+.info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.info-item { background: #1a060b; border: 1px solid var(--border); padding: 12px; }
+.info-label { font-size: 0.72em; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+.info-value { font-size: 1.1em; color: var(--text-bright); font-weight: 700; word-break: break-all; }
+.info-value.positive { color: var(--green); }
+.info-value.neon { color: var(--neon); }
+.trade-grid { display: flex; gap: 6px; flex-wrap: wrap; }
+.trade-grid a {
+  color: var(--green);
+  text-decoration: none;
+  padding: 8px 16px;
+  border: 1px solid var(--green);
+  font-size: 0.85em;
+  text-transform: uppercase;
+  transition: all 0.2s;
+  animation: pulse-green 2s infinite;
+}
+@keyframes pulse-green {
+  0% { box-shadow: 0 0 0px rgba(169,211,238,0); }
+  50% { box-shadow: 0 0 15px var(--green); }
+  100% { box-shadow: 0 0 0px rgba(169,211,238,0); }
+}
+.trade-grid a:hover { background: rgba(169,211,238,0.1); }
+@media (max-width: 640px) { .info-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 400px) { .info-grid { grid-template-columns: 1fr; } }
+.poll-badge { display: inline-block; padding: 3px 14px; font-size: 0.82em; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.poll-badge.live { color: var(--green); border: 1px solid var(--green); animation: pulse 2s infinite; }
+@keyframes pulse { 0%, 100% { box-shadow: none; } 50% { box-shadow: 0 0 14px var(--green-glow); } }
+.poll-badge.ended { color: var(--red); border: 1px solid var(--red); }
+.poll-badge.pending { color: var(--amber); border: 1px solid var(--amber); }
+.poll-title { font-size: 1.4em; font-weight: 700; color: var(--text-bright); margin-bottom: 4px; word-wrap: break-word; overflow-wrap: break-word; }
+.poll-meta { font-size: 0.82em; color: var(--text-dim); margin-bottom: 14px; }
+.leading { color: var(--green); font-weight: 700; }
+.choice-row { border: 1px solid var(--border); padding: 12px 14px; margin-bottom: 8px; background: #1a060b; }
+.choice-row:hover { border-color: var(--neon); }
+.choice-row.winning { border-color: var(--green); box-shadow: 0 0 10px var(--green-glow); }
+.choice-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; gap: 10px; }
+.choice-name { font-weight: 700; font-size: 1.1em; color: var(--text-bright); word-wrap: break-word; overflow-wrap: break-word; }
+.choice-name.winner { color: var(--green); text-shadow: 0 0 8px var(--green-glow); }
+.pct { color: var(--green); font-weight: 700; }
+.bar-track { width: 100%; height: 5px; background: var(--border); margin-bottom: 8px; }
+.bar-fill { height: 100%; background: var(--neon); transition: width 0.5s; }
+.bar-fill.winner { background: var(--green); box-shadow: 0 0 8px var(--green-glow); }
+.choice-footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.choice-addr { font-size: 0.85em; color: var(--text-dark); word-break: break-all; flex: 1; min-width: 100px; }
+.choice-addr .addr { color: var(--neon); }
+.copy-btn { background: transparent; border: 1px solid var(--neon); color: var(--neon); padding: 8px 20px; cursor: pointer; font-family: inherit; font-size: 0.82em; font-weight: 700; text-transform: uppercase; transition: all 0.2s; }
+.copy-btn:hover { background: var(--neon-glow); box-shadow: 0 0 14px var(--neon-glow); }
+.copy-btn.copied { background: var(--green-glow); border-color: var(--green); color: var(--green); }
+.info-box { border: 1px solid var(--neon); background: rgba(229,56,79,0.05); padding: 14px; margin-top: 14px; font-size: 0.85em; color: var(--text); line-height: 1.9; }
+.info-box strong { color: var(--text-bright); }
+.info-box ul { list-style: none; padding: 0; margin: 8px 0 0 0; }
+.info-box ul li { margin-bottom: 4px; padding-left: 14px; position: relative; }
+.info-box ul li::before { content: "▸"; color: var(--green); position: absolute; left: 0; }
+.vote-btn[disabled] { opacity: 0.4; cursor: not-allowed; }
+#card-content .card-head { border: 1px solid var(--green); animation: flash 2s infinite; }
+#card-content .card-head .dot { background: var(--green); box-shadow: 0 0 10px var(--green); }
+@keyframes flash { 0% { box-shadow: 0 0 5px var(--green); } 50% { box-shadow: 0 0 20px var(--green); } 100% { box-shadow: 0 0 5px var(--green); } }
+.content-item { border: 1px solid var(--border); padding: 10px 12px; margin-bottom: 6px; background: #1a060b; }
+.content-title { font-weight: 900; font-size: 1.25em; color: var(--neon); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; text-shadow: 0 0 10px var(--neon-glow); word-wrap: break-word; overflow-wrap: break-word; }
+.mirror-link { color: var(--neon); text-decoration: none; padding: 10px 16px; border: 1px solid var(--neon); font-size: 0.88em; font-weight: 700; text-transform: uppercase; transition: all 0.2s; background: rgba(229,56,79,0.1); display: inline-block; margin-bottom: 8px; }
+.mirror-link:hover { background: var(--neon-glow); box-shadow: 0 0 14px var(--neon-glow); }
+.footer { text-align: center; padding: 24px 18px; font-size: 0.75em; color: var(--text-dark); text-transform: uppercase; letter-spacing: 2px; border-top: 1px solid var(--border); flex-shrink: 0; margin-top: auto; }
+.cards-hidden .card, .cards-hidden .hero { display: none !important; }
+@media (max-width: 640px) { .hero h1 { font-size: 2.2em; } .hero img.mascot { width: 120px; height: 120px; } }
+@media (max-width: 400px) { .hero h1 { font-size: 1.8em; } }
+.ann-item { border: 1px solid var(--border); background: #1a060b; padding: 10px 12px; margin-bottom: 6px; }
+.ann-date { font-size: 0.75em; color: var(--text-dim); letter-spacing: 1px; margin-bottom: 4px; }
+.ann-title { font-weight: 900; font-size: 1.05em; color: var(--neon); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; text-shadow: 0 0 10px var(--neon-glow); word-wrap: break-word; overflow-wrap: break-word; }
+.ann-text { font-size: 0.9em; color: var(--text); line-height: 1.7; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; }
+.ann-empty { color: var(--text-dim); font-size: 0.9em; }
+.ann-older-toggle { background: transparent; border: 1px solid var(--border); color: var(--green); padding: 8px 14px; cursor: pointer; font-family: inherit; font-size: 0.85em; text-transform: uppercase; letter-spacing: 1px; margin: 4px 0 10px; transition: all 0.2s; }
+.ann-older-toggle:hover, .ann-older-toggle.open { border-color: var(--green); box-shadow: 0 0 10px var(--green-glow); }
+</style>
 </head>
 <body>
-  <div class="wrapper">
-    <div class="topbar">
-      <button class="topbar-btn active" id="btn-main">◈ HOME</button>
-      <button class="topbar-btn" id="btn-about">◈ ABOUT</button>
-      <button class="topbar-btn" id="btn-contact">◈ CONTACT</button>
-      <button class="topbar-btn hidden" id="btn-admin">◈ ADMIN</button>
-    </div>
 
-    <header class="hero">
-      <img src="AnnLynn%20Sabrina.png" alt="ANNLYNN Mascot" class="mascot">
-      <h1>ANNLYNN</h1>
-      <div class="tag">sabrina carpenter · grand theft auto vi · daft punk <span class="blink">_</span></div>
-      <div id="status" class="connecting">connecting... please wait</div>
-    </header>
-
-    <div class="sec-drop" id="sec-about">
-      <div class="sec-head">◈ ABOUT</div>
-      <div class="sec-body"><div class="about-text">
-        <p>(placeholder — text about the project goes here)</p>
-        <p>(placeholder — second paragraph, story/mission)</p>
-        <p>(placeholder — call to action)</p>
-      </div></div>
-    </div>
-
-    <div class="sec-drop" id="sec-contact">
-      <div class="sec-head">◈ CONTACT</div>
-      <div class="sec-body">
-        <div class="about-text">
-          <p>(placeholder — how to get in touch)</p>
-          <p>(placeholder — email / social / form)</p>
-        </div>
-      </div>
-    </div>
-
-    <section class="card" id="card-token">
-      <div class="ca-bar">
-        <span class="ca-label">CA:</span>
-        <span id="ca-addr" class="loading">loading...</span>
-        <button class="btn loading" id="ca-copy">COPY</button>
-      </div>
-      <div class="card-head" onclick="toggleCard('token')"><div class="dot"></div> TOKEN INFO <span class="toggle">▼</span></div>
-      <div class="card-body loading">
-        <div class="info-grid">
-          <div class="info-item"><div class="info-label">Total Supply</div><div class="info-value neon" id="disp-supply"></div></div>
-          <div class="info-item">
-            <div class="info-label">Security</div>
-            <div class="info-value positive" id="disp-security" style="font-size: 0.85em; line-height: 1.5;"></div>
-          </div>
-          <div class="info-item">
-            <div class="info-label">Taxes</div>
-            <div class="info-value positive" id="disp-taxes" style="font-size: 0.9em;"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="card" id="card-trade">
-      <div class="card-head" onclick="toggleCard('trade')"><div class="dot"></div> TRADE <span class="toggle">▼</span></div>
-      <div class="card-body loading"><div class="trade-grid" id="links"></div></div>
-    </section>
-
-    <section class="card" id="card-announcements">
-      <div class="card-head" onclick="toggleCard('announcements')"><div class="dot"></div> ANNOUNCEMENTS <span class="toggle">▼</span></div>
-      <div class="card-body loading" id="announcements"></div>
-    </section>
-
-    <section class="card" id="card-content">
-      <div class="card-head" onclick="toggleCard('content')"><div class="dot"></div> CONTENT <span class="toggle">▼</span></div>
-      <div class="card-body loading" id="content"></div>
-    </section>
-
-    <section class="card" id="card-poll">
-      <div class="card-head" onclick="toggleCard('poll')"><div class="dot"></div> POLL <span class="toggle">▼</span></div>
-      <div class="card-body loading" id="poll">
-        <div class="poll-badge pending" id="disp-poll-badge"></div>
-        <div class="poll-title" id="disp-poll-title"></div>
-        <div class="poll-meta" id="disp-poll-meta"></div>
-        <div id="poll-choices"></div>
-        <div class="info-box">
-          <strong>▸ HOW VOTING WORKS</strong>
-          <ul>
-            <li>(placeholder) Explain here how voting works.</li>
-            <li>(placeholder) Rule 2.</li>
-            <li>(placeholder) Rule 3.</li>
-          </ul>
-        </div>
-      </div>
-    </section>
+<div class="wrapper">
+  <div class="topbar">
+    <button class="topbar-btn active" id="btn-main">◈ HOME</button>
+    <button class="topbar-btn" id="btn-about">◈ ABOUT</button>
+    <button class="topbar-btn" id="btn-contact">◈ CONTACT</button>
+    <button class="topbar-btn hidden" id="btn-admin">◈ ADMIN</button>
   </div>
 
-  <footer class="footer">LABELS' FAVORITE SINGER</footer>
+  <header class="hero">
+    <img src="AnnLynn%20Sabrina.png" alt="ANNLYNN Mascot" class="mascot">
+    <h1>ANNLYNN</h1>
+    <div class="tag">sabrina carpenter · grand theft auto vi · daft punk <span class="blink">_</span></div>
+    <div id="status" class="connecting">connecting... please wait</div>
+  </header>
 
-  <div class="admin-modal-overlay hidden" id="admin-overlay">
-    <div class="admin-modal">
-      <div id="admin-password-step">
-        <h2>◈ ADMIN LOGIN</h2>
-        <div class="admin-field">
-          <label>Sign in with the admin Google account</label>
-        </div>
-        <div class="admin-actions">
-          <button class="btn" id="admin-password-submit">SIGN IN WITH GOOGLE</button>
-          <button class="btn admin-close" id="admin-cancel-1">CANCEL</button>
-        </div>
-        <div id="admin-password-error" style="color: var(--red); font-size: 0.8em; margin-top: 8px; word-break: break-all;"></div>
-      </div>
-      <div id="admin-edit-step" class="hidden">
-        <h2>◈ ADMIN PANEL</h2>
-        <div class="admin-notice">⚠ <strong>ENGLISH ONLY:</strong> everything entered here (security items, trade link names, content titles, poll title and options) must be written in English, since the whole site is in English.</div>
-        <div class="admin-field"><label>CA (token info)</label><input type="text" id="admin-ca"></div>
-        <div class="admin-field"><label>Total Supply</label><input type="text" id="admin-supply"></div>
-        <div class="admin-field"><label>Security (one per line)</label><textarea id="admin-security"></textarea></div>
-        <div class="admin-field"><label>Buy Tax</label><input type="text" id="admin-buytax"></div>
-        <div class="admin-field"><label>Sell Tax</label><input type="text" id="admin-selltax"></div>
-        <div class="admin-field"><label>Trade links (Name|URL, one per line)</label><textarea id="admin-trade"></textarea></div>
-        <div class="admin-field"><label>Content items (Title|URL, one per line)</label><textarea id="admin-content" style="min-height:110px;"></textarea></div>
-        <div class="admin-field"><label>Poll — title</label><input type="text" id="admin-poll-title"></div>
-        <div class="admin-field">
-          <label>Poll options</label>
-          <div id="admin-poll-options"></div>
-          <button class="btn admin-opt-add" id="admin-poll-add-option" type="button">+ ADD OPTION</button>
-        </div>
-        <div class="admin-row-2">
-          <div class="admin-field"><label>Ends at (date/time/second)</label><input type="datetime-local" step="1" id="admin-poll-endsat"></div>
-          <div class="admin-field">
-            <label>Mode</label>
-            <select id="admin-poll-override">
-              <option value="auto">Automatic (follows the timer)</option>
-              <option value="live">Force LIVE</option>
-              <option value="ended">Force ENDED</option>
-            </select>
-          </div>
-        </div>
-        <div class="admin-field">
-          <button class="btn" id="admin-poll-start" type="button">START POLL (starts now)</button>
-          <span id="admin-poll-started-info" style="font-size: 0.78em; color: var(--text-dim); margin-left: 8px;"></span>
-        </div>
-        <div class="admin-actions">
-          <button class="btn" id="admin-save">SAVE</button>
-          <button class="btn admin-close" id="admin-cancel-2">CLOSE</button>
-        </div>
-        <div id="admin-save-status" style="font-size: 0.8em; margin-top: 8px;"></div>
+  <div class="sec-drop" id="sec-about">
+    <div class="sec-head">◈ ABOUT</div>
+    <div class="sec-body"><div class="about-text">
+      <p>(placeholder — text about the project goes here)</p>
+      <p>(placeholder — second paragraph, story/mission)</p>
+      <p>(placeholder — call to action)</p>
+    </div></div>
+  </div>
 
-        <div class="admin-section">
-          <h3>◈ Adjust poll votes <small>(applies immediately)</small></h3>
-          <div class="admin-row-2">
-            <div class="admin-field"><label>Option (save the poll first if you just added one)</label><select id="admin-vote-option"></select></div>
-            <div class="admin-field"><label>Amount</label><input type="number" min="1" step="1" value="1" id="admin-vote-amount"></div>
-          </div>
-          <div class="admin-info" id="admin-vote-info"></div>
-          <div class="admin-actions" style="margin-top: 8px;">
-            <button class="btn" id="admin-vote-add" type="button">+ ADD VOTES</button>
-            <button class="btn" id="admin-vote-remove" type="button">− REMOVE VOTES</button>
-            <button class="btn admin-close" id="admin-vote-reset" type="button">RESET ADJUSTMENT</button>
-          </div>
-          <div id="admin-vote-status" style="font-size: 0.8em; margin-top: 8px;"></div>
-        </div>
-
-        <div class="admin-section">
-          <h3>◈ Announcements <small>(applies immediately · English only)</small></h3>
-          <div class="admin-field"><label>Title</label><input type="text" id="admin-ann-title"></div>
-          <div class="admin-field"><label>Text</label><textarea id="admin-ann-text" style="min-height:90px;"></textarea></div>
-          <div class="admin-actions" style="margin-top: 8px;">
-            <button class="btn" id="admin-ann-publish" type="button">PUBLISH ANNOUNCEMENT</button>
-          </div>
-          <div id="admin-ann-status" style="font-size: 0.8em; margin: 8px 0;"></div>
-          <div class="admin-field"><label>Published (newest first)</label><div id="admin-ann-list"></div></div>
-        </div>
+  <div class="sec-drop" id="sec-contact">
+    <div class="sec-head">◈ CONTACT</div>
+    <div class="sec-body">
+      <div class="about-text">
+        <p>(placeholder — how to get in touch)</p>
+        <p>(placeholder — email / social / form)</p>
       </div>
     </div>
   </div>
 
-  <script>
-    function toggleSec(id) {
-      const el = document.getElementById('sec-' + id);
-      const btn = document.getElementById('btn-' + id);
-      document.querySelectorAll('.sec-drop').forEach(s => s.id !== 'sec-' + id && s.classList.remove('visible'));
-      document.querySelectorAll('.topbar-btn').forEach(b => b.id !== 'btn-' + id && b.classList.remove('active'));
+  <section class="card" id="card-token">
+    <div class="ca-bar">
+      <span class="ca-label">CA:</span>
+      <span id="ca-addr" class="loading">loading...</span>
+      <button class="btn loading" id="ca-copy">COPY</button>
+    </div>
+    <div class="card-head" onclick="toggleCard('token')"><div class="dot"></div> TOKEN INFO <span class="toggle">▼</span></div>
+    <div class="card-body loading">
+      <div class="info-grid">
+        <div class="info-item"><div class="info-label">Total Supply</div><div class="info-value neon" id="disp-supply"></div></div>
+        <div class="info-item">
+          <div class="info-label">Security</div>
+          <div class="info-value positive" id="disp-security" style="font-size: 0.85em; line-height: 1.5;"></div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Taxes</div>
+          <div class="info-value positive" id="disp-taxes" style="font-size: 0.9em;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-      const wrapper = document.querySelector('.wrapper');
-      if (el.classList.contains('visible')) {
-        el.classList.remove('visible');
-        if (btn) btn.classList.remove('active');
-        document.getElementById('btn-main').classList.add('active');
-        wrapper.classList.remove('cards-hidden');
-      } else {
-        el.classList.add('visible');
-        if (btn) btn.classList.add('active');
-        wrapper.classList.add('cards-hidden');
-      }
-    }
-    document.getElementById('btn-about').onclick = () => toggleSec('about');
-    document.getElementById('btn-contact').onclick = () => toggleSec('contact');
-    document.getElementById('btn-main').onclick = () => {
-      document.querySelectorAll('.sec-drop').forEach(s => s.classList.remove('visible'));
-      document.querySelectorAll('.topbar-btn').forEach(b => b.classList.remove('active'));
-      document.getElementById('btn-main').classList.add('active');
-      document.querySelector('.wrapper').classList.remove('cards-hidden');
-    };
-    function toggleCard(id) {
-      const el = document.getElementById('card-' + id);
-      if (el) el.classList.toggle('collapsed');
-    }
-    const caCopyBtn = document.getElementById('ca-copy');
-    if (caCopyBtn) {
-      caCopyBtn.onclick = () => {
-        if (!document.body.dataset.ready) return;
-        const text = document.getElementById('ca-addr').textContent.trim();
-        navigator.clipboard.writeText(text).then(() => {
-          const original = caCopyBtn.textContent;
-          caCopyBtn.textContent = 'COPIED';
-          setTimeout(() => { caCopyBtn.textContent = original; }, 1500);
-        });
-      };
-    }
-    document.querySelectorAll('.copy-btn').forEach(btn => {
-      btn.onclick = () => {
-        const text = btn.getAttribute('data-copy') || '';
-        navigator.clipboard.writeText(text).then(() => {
-          btn.classList.add('copied');
-          const original = btn.textContent;
-          btn.textContent = 'COPIED';
-          setTimeout(() => { btn.textContent = original; btn.classList.remove('copied'); }, 1500);
-        });
-      };
+  <section class="card" id="card-trade">
+    <div class="card-head" onclick="toggleCard('trade')"><div class="dot"></div> TRADE <span class="toggle">▼</span></div>
+    <div class="card-body loading"><div class="trade-grid" id="links"></div></div>
+  </section>
+
+  <section class="card" id="card-announcements">
+    <div class="card-head" onclick="toggleCard('announcements')"><div class="dot"></div> ANNOUNCEMENTS <span class="toggle">▼</span></div>
+    <div class="card-body loading" id="announcements"></div>
+  </section>
+
+  <section class="card" id="card-content">
+    <div class="card-head" onclick="toggleCard('content')"><div class="dot"></div> CONTENT <span class="toggle">▼</span></div>
+    <div class="card-body loading" id="content"></div>
+  </section>
+
+  <section class="card" id="card-poll">
+    <div class="card-head" onclick="toggleCard('poll')"><div class="dot"></div> POLL <span class="toggle">▼</span></div>
+    <div class="card-body loading" id="poll">
+      <div class="poll-badge pending" id="disp-poll-badge"></div>
+      <div class="poll-title" id="disp-poll-title"></div>
+      <div class="poll-meta" id="disp-poll-meta"></div>
+      <div id="poll-choices"></div>
+      <div class="info-box">
+        <strong>▸ HOW VOTING WORKS</strong>
+        <ul>
+          <li>(placeholder) Explain here how voting works.</li>
+          <li>(placeholder) Rule 2.</li>
+          <li>(placeholder) Rule 3.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer class="footer">LABELS' FAVORITE SINGER</footer>
+
+<script>
+function toggleSec(id) {
+  const el = document.getElementById('sec-' + id);
+  const btn = document.getElementById('btn-' + id);
+  document.querySelectorAll('.sec-drop').forEach(s => s.id !== 'sec-' + id && s.classList.remove('visible'));
+  document.querySelectorAll('.topbar-btn').forEach(b => b.id !== 'btn-' + id && b.classList.remove('active'));
+  const wrapper = document.querySelector('.wrapper');
+  if (el.classList.contains('visible')) {
+    el.classList.remove('visible');
+    if (btn) btn.classList.remove('active');
+    document.getElementById('btn-main').classList.add('active');
+    wrapper.classList.remove('cards-hidden');
+  } else {
+    el.classList.add('visible');
+    if (btn) btn.classList.add('active');
+    wrapper.classList.add('cards-hidden');
+  }
+}
+document.getElementById('btn-about').onclick = () => toggleSec('about');
+document.getElementById('btn-contact').onclick = () => toggleSec('contact');
+document.getElementById('btn-main').onclick = () => {
+  document.querySelectorAll('.sec-drop').forEach(s => s.classList.remove('visible'));
+  document.querySelectorAll('.topbar-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn-main').classList.add('active');
+  document.querySelector('.wrapper').classList.remove('cards-hidden');
+};
+function toggleCard(id) {
+  const el = document.getElementById('card-' + id);
+  if (el) el.classList.toggle('collapsed');
+}
+const caCopyBtn = document.getElementById('ca-copy');
+if (caCopyBtn) {
+  caCopyBtn.onclick = () => {
+    if (!document.body.dataset.ready) return;
+    const text = document.getElementById('ca-addr').textContent.trim();
+    navigator.clipboard.writeText(text).then(() => {
+      const original = caCopyBtn.textContent;
+      caCopyBtn.textContent = 'COPIED';
+      setTimeout(() => { caCopyBtn.textContent = original; }, 1500);
     });
+  };
+}
+document.querySelectorAll('.copy-btn').forEach(btn => {
+  btn.onclick = () => {
+    const text = btn.getAttribute('data-copy') || '';
+    navigator.clipboard.writeText(text).then(() => {
+      btn.classList.add('copied');
+      const original = btn.textContent;
+      btn.textContent = 'COPIED';
+      setTimeout(() => { btn.textContent = original; btn.classList.remove('copied'); }, 1500);
+    });
+  };
+});
+// If Firebase never loads (network block, etc), show a message instead of hanging.
+setTimeout(() => {
+  if (document.body.dataset.ready) return;
+  const st = document.getElementById('status');
+  st.classList.remove('connecting');
+  st.style.color = 'var(--red)';
+  st.textContent = 'connection failed - try reloading';
+}, 20000);
+</script>
 
-    // If Firebase never loads (network block, etc), show a message instead of hanging.
-    setTimeout(() => {
-      if (document.body.dataset.ready) return;
-      const st = document.getElementById('status');
-      st.classList.remove('connecting');
-      st.style.color = 'var(--red)';
-      st.textContent = 'connection failed - try reloading';
-    }, 20000);
-  </script>
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, signOut, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyBrF6YkZeoT_L4I8qCMTxmpbZKbz7qUqps",
-      authDomain: "annlynn-54551.firebaseapp.com",
-      projectId: "annlynn-54551",
-      storageBucket: "annlynn-54551.firebasestorage.app",
-      messagingSenderId: "584819786796",
-      appId: "1:584819786796:web:87ebb4722709570843bd89"
-    };
+const firebaseConfig = {
+  apiKey: "AIzaSyBrF6YkZeoT_L4I8qCMTxmpbZKbz7qUqps",
+  authDomain: "annlynn-54551.firebaseapp.com",
+  projectId: "annlynn-54551",
+  storageBucket: "annlynn-54551.firebasestorage.app",
+  messagingSenderId: "584819786796",
+  appId: "1:584819786796:web:87ebb4722709570843bd89"
+};
 
-    // Paste your Google account UID here (shown when you first sign in to ADMIN).
-    // The same UID must be in the Firestore rules.
-    const ADMIN_UID = 'dy3RJeLdm5Ot7TC3ypouNj9McD62';
+// Used only to decide whether to load the admin module.
+// The REAL protection is in the Firestore rules (same UID must be there).
+const ADMIN_UID = 'dy3RJeLdm5Ot7TC3ypouNj9McD62';
 
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
+// Path of the (obfuscated) admin module. Not linked anywhere else on the page.
+const ADMIN_MODULE = './a7f3k.js';
 
-    const defaults = {
-      token: {
-        ca: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-        supply: '21M',
-        security: ['LP Burned ✓', 'Mint Revoked ✓', 'Freeze Revoked ✓'],
-        buyTax: '0%', sellTax: '0%',
-        trade: [{ label: 'Coinbase', url: '#' }, { label: 'CoinMarketCap', url: '#' }, { label: 'CoinGecko', url: '#' }, { label: 'Blockchain Explorer', url: '#' }]
-      },
-      content: [
-        { title: 'ELDEN RING', url: 'https://store.steampowered.com/app/1245620/ELDEN_RING/' },
-        { title: "BALDUR'S GATE 3", url: 'https://store.steampowered.com/app/1086940/Baldurs_Gate_3/' },
-        { title: 'CYBERPUNK 2077', url: 'https://store.steampowered.com/app/1091500/Cyberpunk_2077/' },
-        { title: 'RED DEAD REDEMPTION 2', url: 'https://store.steampowered.com/app/1174180/Red_Dead_Redemption_2/' },
-        { title: 'GOD OF WAR', url: 'https://store.steampowered.com/app/1593500/God_of_War/' }
-      ],
-      poll: {
-        title: 'Fortnite VS PUBG',
-        options: [
-          { id: 'opt_fortnite', name: 'Fortnite', url: 'https://example.com/vote-fortnite' },
-          { id: 'opt_pubg', name: 'PUBG', url: 'https://example.com/vote-pubg' }
-        ],
-        startedAt: null,
-        endsAt: null,
-        override: 'auto'
-      }
-    };
-    let state = JSON.parse(JSON.stringify(defaults));
-    let voteCounts = {};
-    let myVote = null;
-    let draftOptions = [];
-    let draftStartedAt = null;
-    let firstLoad = true;
-    let lastPollStatus = null;
-    let announcements = [];
-    let annOlderOpen = false;
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
 
-    const $ = id => document.getElementById(id);
-    function pad2(n) { return String(n).padStart(2, '0'); }
-    function fmtDateTime(ms) {
-      const d = new Date(ms);
-      return pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + '/' + d.getFullYear() + ' - ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
-    }
-    function toDatetimeLocal(ms) {
-      if (!ms) return '';
-      const d = new Date(ms);
-      return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + 'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
-    }
-    function esc(s) {
-      return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    }
-    function safeUrl(u) {
-      u = String(u || '').trim();
-      return (u === '#' || /^https?:\/\//i.test(u)) ? u : '#';
-    }
-    function withTimeout(p, ms) {
-      return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
-    }
-    function computePollStatus(poll) {
-      if (poll.override === 'live') return 'live';
-      if (poll.override === 'ended') return 'ended';
-      if (!poll.startedAt) return 'pending';
-      if (poll.endsAt && Date.now() >= poll.endsAt) return 'ended';
-      return 'live';
-    }
-    function realVotes(id) { return voteCounts[id] || 0; }
-    function adjOf(id) { return (state.poll.adjust && state.poll.adjust[id]) || 0; }
-    function shownVotes(id) { return Math.max(0, realVotes(id) + adjOf(id)); }
-    function isAdmin() {
-      const u = auth.currentUser;
-      return !!(u && !u.isAnonymous && ADMIN_UID && u.uid === ADMIN_UID);
-    }
+const defaults = {
+  token: {
+    ca: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    supply: '21M',
+    security: ['LP Burned ✓', 'Mint Revoked ✓', 'Freeze Revoked ✓'],
+    buyTax: '0%', sellTax: '0%',
+    trade: [{ label: 'Coinbase', url: '#' }, { label: 'CoinMarketCap', url: '#' }, { label: 'CoinGecko', url: '#' }, { label: 'Blockchain Explorer', url: '#' }]
+  },
+  content: [
+    { title: 'ELDEN RING', url: 'https://store.steampowered.com/app/1245620/ELDEN_RING/' },
+    { title: "BALDUR'S GATE 3", url: 'https://store.steampowered.com/app/1086940/Baldurs_Gate_3/' },
+    { title: 'CYBERPUNK 2077', url: 'https://store.steampowered.com/app/1091500/Cyberpunk_2077/' },
+    { title: 'RED DEAD REDEMPTION 2', url: 'https://store.steampowered.com/app/1174180/Red_Dead_Redemption_2/' },
+    { title: 'GOD OF WAR', url: 'https://store.steampowered.com/app/1593500/God_of_War/' }
+  ],
+  poll: {
+    title: 'Fortnite VS PUBG',
+    options: [
+      { id: 'opt_fortnite', name: 'Fortnite', url: 'https://example.com/vote-fortnite' },
+      { id: 'opt_pubg', name: 'PUBG', url: 'https://example.com/vote-pubg' }
+    ],
+    startedAt: null,
+    endsAt: null,
+    override: 'auto'
+  }
+};
 
-    function renderToken() {
-      $('ca-addr').textContent = state.token.ca;
-      $('disp-supply').textContent = state.token.supply;
-      $('disp-security').innerHTML = (state.token.security || []).map(esc).join('<br>');
-      $('disp-taxes').innerHTML = 'Buy: ' + esc(state.token.buyTax) + '<br>Sell: ' + esc(state.token.sellTax);
-      const linksEl = $('links');
-      linksEl.innerHTML = '';
-      (state.token.trade || []).forEach(t => {
-        const a = document.createElement('a');
-        a.href = safeUrl(t.url); a.target = '_blank'; a.rel = 'noopener'; a.textContent = t.label;
-        linksEl.appendChild(a);
-      });
-    }
+let state = JSON.parse(JSON.stringify(defaults));
+let voteCounts = {};
+let myVote = null;
+let firstLoad = true;
+let lastPollStatus = null;
+let announcements = [];
+let annOlderOpen = false;
 
-    function renderContent() {
-      const el = $('content');
-      el.innerHTML = '';
-      (state.content || []).forEach(it => {
-        const div = document.createElement('div'); div.className = 'content-item';
-        const titleDiv = document.createElement('div'); titleDiv.className = 'content-title'; titleDiv.textContent = it.title;
-        const linkWrap = document.createElement('div');
-        const a = document.createElement('a'); a.className = 'mirror-link'; a.href = safeUrl(it.url); a.target = '_blank'; a.rel = 'noopener'; a.textContent = '▸ steam page';
-        linkWrap.appendChild(a); div.appendChild(titleDiv); div.appendChild(linkWrap); el.appendChild(div);
-      });
-    }
+const $ = id => document.getElementById(id);
+function pad2(n) { return String(n).padStart(2, '0'); }
+function fmtDateTime(ms) {
+  const d = new Date(ms);
+  return pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + '/' + d.getFullYear() + ' - ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function safeUrl(u) {
+  u = String(u || '').trim();
+  return (u === '#' || /^https?:\/\//i.test(u)) ? u : '#';
+}
+function withTimeout(p, ms) {
+  return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+}
+function computePollStatus(poll) {
+  if (poll.override === 'live') return 'live';
+  if (poll.override === 'ended') return 'ended';
+  if (!poll.startedAt) return 'pending';
+  if (poll.endsAt && Date.now() >= poll.endsAt) return 'ended';
+  return 'live';
+}
+function realVotes(id) { return voteCounts[id] || 0; }
+function adjOf(id) { return (state.poll.adjust && state.poll.adjust[id]) || 0; }
+function shownVotes(id) { return Math.max(0, realVotes(id) + adjOf(id)); }
+function isAdmin() {
+  const u = auth.currentUser;
+  return !!(u && !u.isAnonymous && ADMIN_UID && u.uid === ADMIN_UID);
+}
 
-    function fmtCountdown(ms) {
-      if (ms < 0) ms = 0;
-      const t = Math.floor(ms / 1000);
-      const d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60), sec = t % 60;
-      return (d > 0 ? d + 'd ' : '') + pad2(h) + ':' + pad2(m) + ':' + pad2(sec);
-    }
-    function updatePollBadge() {
-      const status = computePollStatus(state.poll);
-      const badgeEl = $('disp-poll-badge');
-      badgeEl.className = 'poll-badge ' + (status === 'live' ? 'live' : status === 'ended' ? 'ended' : 'pending');
-      if (status === 'live') {
-        const timed = state.poll.override !== 'live' && state.poll.endsAt;
-        badgeEl.textContent = '▸ LIVE' + (timed ? ' · ENDS IN ' + fmtCountdown(state.poll.endsAt - Date.now()) : '');
-      }
-      else if (status === 'pending') badgeEl.textContent = '▸ NOT STARTED';
-      else badgeEl.textContent = '▸ ENDED';
-    }
-    function tickPoll() {
-      if (!document.body.dataset.ready) return;
-      if (computePollStatus(state.poll) !== lastPollStatus) renderPoll();
-      else updatePollBadge();
-    }
+function renderToken() {
+  $('ca-addr').textContent = state.token.ca;
+  $('disp-supply').textContent = state.token.supply;
+  $('disp-security').innerHTML = (state.token.security || []).map(esc).join('<br>');
+  $('disp-taxes').innerHTML = 'Buy: ' + esc(state.token.buyTax) + '<br>Sell: ' + esc(state.token.sellTax);
+  const linksEl = $('links');
+  linksEl.innerHTML = '';
+  (state.token.trade || []).forEach(t => {
+    const a = document.createElement('a');
+    a.href = safeUrl(t.url); a.target = '_blank'; a.rel = 'noopener'; a.textContent = t.label;
+    linksEl.appendChild(a);
+  });
+}
 
-    function renderPoll() {
-      const status = computePollStatus(state.poll);
-      lastPollStatus = status;
-      updatePollBadge();
+function renderContent() {
+  const el = $('content');
+  el.innerHTML = '';
+  (state.content || []).forEach(it => {
+    const div = document.createElement('div'); div.className = 'content-item';
+    const titleDiv = document.createElement('div'); titleDiv.className = 'content-title'; titleDiv.textContent = it.title;
+    const linkWrap = document.createElement('div');
+    const a = document.createElement('a'); a.className = 'mirror-link'; a.href = safeUrl(it.url); a.target = '_blank'; a.rel = 'noopener'; a.textContent = '▸ steam page';
+    linkWrap.appendChild(a); div.appendChild(titleDiv); div.appendChild(linkWrap); el.appendChild(div);
+  });
+}
 
-      $('disp-poll-title').textContent = state.poll.title;
+function fmtCountdown(ms) {
+  if (ms < 0) ms = 0;
+  const t = Math.floor(ms / 1000);
+  const d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60), sec = t % 60;
+  return (d > 0 ? d + 'd ' : '') + pad2(h) + ':' + pad2(m) + ':' + pad2(sec);
+}
 
-      const options = state.poll.options || [];
-      const total = options.reduce((a, o) => a + shownVotes(o.id), 0);
-      let winnerId = null, winnerVotes = -1, tie = false;
-      options.forEach(o => {
-        const v = shownVotes(o.id);
-        if (v > winnerVotes) { winnerVotes = v; winnerId = o.id; tie = false; }
-        else if (v === winnerVotes) tie = true;
-      });
+function updatePollBadge() {
+  const status = computePollStatus(state.poll);
+  const badgeEl = $('disp-poll-badge');
+  badgeEl.className = 'poll-badge ' + (status === 'live' ? 'live' : status === 'ended' ? 'ended' : 'pending');
+  if (status === 'live') {
+    const timed = state.poll.override !== 'live' && state.poll.endsAt;
+    badgeEl.textContent = '▸ LIVE' + (timed ? ' · ENDS IN ' + fmtCountdown(state.poll.endsAt - Date.now()) : '');
+  }
+  else if (status === 'pending') badgeEl.textContent = '▸ NOT STARTED';
+  else badgeEl.textContent = '▸ ENDED';
+}
 
-      const container = $('poll-choices');
-      container.innerHTML = '';
-      options.forEach(o => {
-        const votes = shownVotes(o.id);
-        const pct = total ? Math.round(votes / total * 100) : 0;
-        const isWinner = total > 0 && !tie && o.id === winnerId;
-        const row = document.createElement('div');
-        row.className = 'choice-row' + (isWinner ? ' winning' : '');
-        const ended = status === 'ended';
-        const nameHtml = (ended && isWinner ? '▸ ' + esc(o.name) + ' ★' : esc(o.name));
-        const footerHtml = ended
-          ? '<div class="choice-footer"><span class="choice-addr"><span class="saved-label">▸ voting has ended</span></span></div>'
-          : '<div class="choice-footer"><span class="choice-addr">vote at: <a class="addr" href="' + esc(safeUrl(o.url)) + '" target="_blank" rel="noopener">' + esc((o.url || '').replace(/^https?:\/\//, '')) + '</a></span>' +
-            '<button class="btn vote-btn" data-id="' + esc(o.id) + '">' + (myVote === o.id ? 'VOTED ✓' : 'VOTE') + '</button></div>';
-        row.innerHTML =
-          '<div class="choice-top"><span class="choice-name' + (isWinner ? ' winner' : '') + '">' + nameHtml + '</span>' +
-          '<span class="choice-stats">' + votes + ' <span class="pct">' + pct + '%</span></span></div>' +
-          '<div class="bar-track"><div class="bar-fill' + (isWinner ? ' winner' : '') + '" style="width:' + pct + '%"></div></div>' +
-          footerHtml;
-        container.appendChild(row);
-      });
+function tickPoll() {
+  if (!document.body.dataset.ready) return;
+  if (computePollStatus(state.poll) !== lastPollStatus) renderPoll();
+  else updatePollBadge();
+}
 
-      let metaExtra = '';
-      if (status === 'ended') metaExtra += 'ended ' + (state.poll.endsAt ? fmtAnnDate(state.poll.endsAt) + ' · ' : '· ');
-      if (status === 'live' && state.poll.override !== 'live' && state.poll.endsAt) metaExtra += 'ends ' + fmtDateTime(state.poll.endsAt) + ' · ';
-      metaExtra += total + (total === 1 ? ' vote' : ' votes');
-      if (total > 0 && !tie) {
-        const w = options.find(o => o.id === winnerId);
-        if (w) metaExtra += ' · <span class="leading">▸ ' + esc(w.name) + (status === 'ended' ? ' won' : ' leading') + '</span>';
-      } else if (total > 0 && tie) metaExtra += ' · tie';
-      $('disp-poll-meta').innerHTML = metaExtra;
+function renderPoll() {
+  const status = computePollStatus(state.poll);
+  lastPollStatus = status;
+  updatePollBadge();
+  $('disp-poll-title').textContent = state.poll.title;
+  const options = state.poll.options || [];
+  const total = options.reduce((a, o) => a + shownVotes(o.id), 0);
+  let winnerId = null, winnerVotes = -1, tie = false;
+  options.forEach(o => {
+    const v = shownVotes(o.id);
+    if (v > winnerVotes) { winnerVotes = v; winnerId = o.id; tie = false; }
+    else if (v === winnerVotes) tie = true;
+  });
+  const container = $('poll-choices');
+  container.innerHTML = '';
+  options.forEach(o => {
+    const votes = shownVotes(o.id);
+    const pct = total ? Math.round(votes / total * 100) : 0;
+    const isWinner = total > 0 && !tie && o.id === winnerId;
+    const row = document.createElement('div');
+    row.className = 'choice-row' + (isWinner ? ' winning' : '');
+    const ended = status === 'ended';
+    const nameHtml = (ended && isWinner ? '▸ ' + esc(o.name) + ' ★' : esc(o.name));
+    const footerHtml = ended
+      ? '<div class="choice-footer"><span class="choice-addr"><span class="saved-label">▸ voting has ended</span></span></div>'
+      : '<div class="choice-footer"><span class="choice-addr">vote at: <a class="addr" href="' + esc(safeUrl(o.url)) + '" target="_blank" rel="noopener">' + esc((o.url || '').replace(/^https?:\/\//, '')) + '</a></span>' +
+        '<button class="btn vote-btn" data-id="' + esc(o.id) + '">' + (myVote === o.id ? 'VOTED ✓' : 'VOTE') + '</button></div>';
+    row.innerHTML =
+      '<div class="choice-top"><span class="choice-name' + (isWinner ? ' winner' : '') + '">' + nameHtml + '</span>' +
+      '<span class="choice-stats">' + votes + ' <span class="pct">' + pct + '%</span></span></div>' +
+      '<div class="bar-track"><div class="bar-fill' + (isWinner ? ' winner' : '') + '" style="width:' + pct + '%"></div></div>' +
+      footerHtml;
+    container.appendChild(row);
+  });
+  let metaExtra = '';
+  if (status === 'ended') metaExtra += 'ended ' + (state.poll.endsAt ? fmtAnnDate(state.poll.endsAt) + ' · ' : '· ');
+  if (status === 'live' && state.poll.override !== 'live' && state.poll.endsAt) metaExtra += 'ends ' + fmtDateTime(state.poll.endsAt) + ' · ';
+  metaExtra += total + (total === 1 ? ' vote' : ' votes');
+  if (total > 0 && !tie) {
+    const w = options.find(o => o.id === winnerId);
+    if (w) metaExtra += ' · <span class="leading">▸ ' + esc(w.name) + (status === 'ended' ? ' won' : ' leading') + '</span>';
+  } else if (total > 0 && tie) metaExtra += ' · tie';
+  $('disp-poll-meta').innerHTML = metaExtra;
+  container.querySelectorAll('.vote-btn').forEach(btn => {
+    const canVote = status === 'live';
+    btn.disabled = !canVote;
+    btn.title = canVote ? '' : 'Voting is not open';
+    btn.onclick = () => castVote(btn.getAttribute('data-id'));
+  });
+}
 
-      container.querySelectorAll('.vote-btn').forEach(btn => {
-        const canVote = status === 'live';
-        btn.disabled = !canVote;
-        btn.title = canVote ? '' : 'Voting is not open';
-        btn.onclick = () => castVote(btn.getAttribute('data-id'));
-      });
-    }
+function renderAll() { renderToken(); renderContent(); renderAnnouncements(); renderPoll(); }
 
-    function renderAll() { renderToken(); renderContent(); renderAnnouncements(); renderPoll(); }
+// Removes "loading..." and updates status once ALL sections have loaded.
+function finishLoading(failed) {
+  document.querySelectorAll('.card-body.loading').forEach(el => el.classList.remove('loading'));
+  $('ca-addr').classList.remove('loading');
+  $('ca-copy').classList.remove('loading');
+  document.body.dataset.ready = '1';
+  const st = $('status');
+  st.classList.remove('connecting');
+  if (failed) {
+    st.style.color = 'var(--red)';
+    st.textContent = 'connection error - showing defaults';
+  } else {
+    st.style.color = '';
+    st.textContent = 'system online';
+  }
+}
 
-    // Removes "loading..." and updates status once ALL sections have loaded.
-    function finishLoading(failed) {
-      document.querySelectorAll('.card-body.loading').forEach(el => el.classList.remove('loading'));
-      $('ca-addr').classList.remove('loading');
-      $('ca-copy').classList.remove('loading');
-      document.body.dataset.ready = '1';
-      const st = $('status');
-      st.classList.remove('connecting');
-      if (failed) {
-        st.style.color = 'var(--red)';
-        st.textContent = 'connection error - showing defaults';
-      } else {
-        st.style.color = '';
-        st.textContent = 'system online';
-      }
-    }
-
-    async function loadAll() {
-      let failed = false;
-      const T = 10000;
-      await Promise.all([
-        (async () => {
-          try { const d = await withTimeout(getDoc(doc(db, 'token', 'info')), T); if (d.exists()) state.token = Object.assign({}, state.token, d.data()); }
-          catch (e) { failed = true; }
-        })(),
-        (async () => {
-          try { const d = await withTimeout(getDoc(doc(db, 'content', 'list')), T); if (d.exists()) { if (d.data().items) state.content = d.data().items; announcements = d.data().announcements || []; } }
-          catch (e) { failed = true; }
-        })(),
-        (async () => {
-          try { const d = await withTimeout(getDoc(doc(db, 'poll', 'config')), T); if (d.exists()) state.poll = Object.assign({}, state.poll, d.data()); }
-          catch (e) { failed = true; }
-        })(),
-        (async () => {
-          try {
-            const snap = await withTimeout(getDocs(collection(db, 'votes')), T);
-            voteCounts = {}; myVote = null;
-            const uid = auth.currentUser && auth.currentUser.uid;
-            snap.forEach(d => {
-              const data = d.data();
-              if (data && data.choice) voteCounts[data.choice] = (voteCounts[data.choice] || 0) + 1;
-              if (uid && d.id === uid) myVote = data.choice;
-            });
-          } catch (e) { failed = true; }
-        })()
-      ]);
-      renderAll();
-      if (firstLoad) { firstLoad = false; finishLoading(failed); }
-    }
-
-    async function castVote(optionId) {
-      if (!optionId || computePollStatus(state.poll) !== 'live') return;
-      const st = $('status');
+async function loadAll() {
+  let failed = false;
+  const T = 10000;
+  await Promise.all([
+    (async () => {
+      try { const d = await withTimeout(getDoc(doc(db, 'token', 'info')), T); if (d.exists()) state.token = Object.assign({}, state.token, d.data()); }
+      catch (e) { failed = true; }
+    })(),
+    (async () => {
+      try { const d = await withTimeout(getDoc(doc(db, 'content', 'list')), T); if (d.exists()) { if (d.data().items) state.content = d.data().items; announcements = d.data().announcements || []; } }
+      catch (e) { failed = true; }
+    })(),
+    (async () => {
+      try { const d = await withTimeout(getDoc(doc(db, 'poll', 'config')), T); if (d.exists()) state.poll = Object.assign({}, state.poll, d.data()); }
+      catch (e) { failed = true; }
+    })(),
+    (async () => {
       try {
-        if (!auth.currentUser) await signInAnonymously(auth);
-        await setDoc(doc(db, 'votes', auth.currentUser.uid), { choice: optionId });
-        myVote = optionId;
-        await loadAll();
-      } catch (e) {
-        st.style.color = 'var(--red)'; st.textContent = 'error while voting';
-        setTimeout(() => { st.style.color = ''; st.textContent = 'system online'; }, 3000);
-      }
-    }
+        const snap = await withTimeout(getDocs(collection(db, 'votes')), T);
+        voteCounts = {}; myVote = null;
+        const uid = auth.currentUser && auth.currentUser.uid;
+        snap.forEach(d => {
+          const data = d.data();
+          if (data && data.choice) voteCounts[data.choice] = (voteCounts[data.choice] || 0) + 1;
+          if (uid && d.id === uid) myVote = data.choice;
+        });
+      } catch (e) { failed = true; }
+    })()
+  ]);
+  renderAll();
+  if (firstLoad) { firstLoad = false; finishLoading(failed); }
+}
 
-    // ===== ADMIN =====
-    const btnAdmin = $('btn-admin');
-    const overlay = $('admin-overlay');
-    const stepLogin = $('admin-password-step');
-    const stepEdit = $('admin-edit-step');
-
-    function showLogin() { stepLogin.classList.remove('hidden'); stepEdit.classList.add('hidden'); $('admin-password-error').textContent = ''; }
-    function showEdit() { stepLogin.classList.add('hidden'); stepEdit.classList.remove('hidden'); fillAdminForm(); }
-    function openAdmin() { overlay.classList.remove('hidden'); if (isAdmin()) showEdit(); else showLogin(); }
-    function closeAdmin() { overlay.classList.add('hidden'); }
-
-    function renderAdminOptions() {
-      const box = $('admin-poll-options');
-      box.innerHTML = '';
-      draftOptions.forEach((o, i) => {
-        const row = document.createElement('div'); row.className = 'admin-opt-row';
-        const n = document.createElement('input'); n.type = 'text'; n.placeholder = 'Name'; n.value = o.name || '';
-        n.oninput = () => { draftOptions[i].name = n.value; };
-        const u = document.createElement('input'); u.type = 'text'; u.placeholder = 'URL'; u.value = o.url || '';
-        u.oninput = () => { draftOptions[i].url = u.value; };
-        const r = document.createElement('button'); r.type = 'button'; r.className = 'opt-remove'; r.textContent = '×';
-        r.onclick = () => { draftOptions.splice(i, 1); renderAdminOptions(); };
-        row.appendChild(n); row.appendChild(u); row.appendChild(r); box.appendChild(row);
-      });
-    }
-    function updateStartedInfo() {
-      $('admin-poll-started-info').textContent = draftStartedAt ? ('started on ' + fmtDateTime(draftStartedAt)) : 'not started yet';
-    }
-    function fillAdminForm() {
-      $('admin-ca').value = state.token.ca;
-      $('admin-supply').value = state.token.supply;
-      $('admin-security').value = (state.token.security || []).join('\n');
-      $('admin-buytax').value = state.token.buyTax;
-      $('admin-selltax').value = state.token.sellTax;
-      $('admin-trade').value = (state.token.trade || []).map(t => t.label + '|' + t.url).join('\n');
-      $('admin-content').value = (state.content || []).map(c => c.title + '|' + c.url).join('\n');
-      $('admin-poll-title').value = state.poll.title;
-      draftOptions = (state.poll.options || []).map(o => Object.assign({}, o));
-      renderAdminOptions();
-      $('admin-poll-endsat').value = toDatetimeLocal(state.poll.endsAt);
-      $('admin-poll-override').value = state.poll.override || 'auto';
-      draftStartedAt = state.poll.startedAt || null;
-      updateStartedInfo();
-      renderAdminVotes();
-      renderAdminAnnouncements();
-    }
-    function parseLines(txt, a, b) {
-      return txt.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
-        const p = l.split('|'); const o = {};
-        o[a] = (p[0] || '').trim(); o[b] = (p[1] || '#').trim(); return o;
-      });
-    }
-
-    async function saveAll() {
-      const statusEl = $('admin-save-status');
-      statusEl.style.color = 'var(--text-dim)'; statusEl.textContent = 'Saving...';
-      const newToken = {
-        ca: $('admin-ca').value,
-        supply: $('admin-supply').value,
-        security: $('admin-security').value.split('\n').map(s => s.trim()).filter(Boolean),
-        buyTax: $('admin-buytax').value,
-        sellTax: $('admin-selltax').value,
-        trade: parseLines($('admin-trade').value, 'label', 'url')
-      };
-      const newContent = parseLines($('admin-content').value, 'title', 'url');
-      const endsVal = $('admin-poll-endsat').value;
-      const newPoll = {
-        title: $('admin-poll-title').value,
-        options: draftOptions.filter(o => (o.name || '').trim()).map(o => ({
-          id: o.id || ('opt_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
-          name: o.name.trim(), url: (o.url || '#').trim() || '#'
-        })),
-        startedAt: draftStartedAt || null,
-        endsAt: endsVal ? new Date(endsVal).getTime() : null,
-        override: $('admin-poll-override').value
-      };
-      newPoll.adjust = {};
-      newPoll.options.forEach(o => { if (state.poll.adjust && state.poll.adjust[o.id]) newPoll.adjust[o.id] = state.poll.adjust[o.id]; });
-      try {
-        await setDoc(doc(db, 'token', 'info'), newToken);
-        await setDoc(doc(db, 'content', 'list'), { items: newContent, announcements: announcements });
-        await setDoc(doc(db, 'poll', 'config'), newPoll);
-        state.token = newToken; state.content = newContent; state.poll = newPoll;
-        renderAll(); renderAdminVotes();
-        statusEl.style.color = 'var(--green)'; statusEl.textContent = 'Saved!';
-      } catch (e) {
-        statusEl.style.color = 'var(--red)'; statusEl.textContent = 'Error saving (admin only).';
-      }
-    }
-
-    // ===== ANNOUNCEMENTS =====
-    const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-    function fmtAnnDate(ms) {
-      const d = new Date(ms);
-      return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + ', ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
-    }
-    function sortedAnnouncements() {
-      return (announcements || []).slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-    }
-    function buildAnnItem(a) {
-      const div = document.createElement('div'); div.className = 'ann-item';
-      const dt = document.createElement('div'); dt.className = 'ann-date'; dt.textContent = fmtAnnDate(a.createdAt || 0);
-      div.appendChild(dt);
-      if (a.title) { const ti = document.createElement('div'); ti.className = 'ann-title'; ti.textContent = a.title; div.appendChild(ti); }
-      if (a.text) { const tx = document.createElement('div'); tx.className = 'ann-text'; tx.textContent = a.text; div.appendChild(tx); }
-      return div;
-    }
-    // Only the 3 newest are shown; the rest go into the "older" dropdown.
-    function renderAnnouncements() {
-      const el = $('announcements');
-      el.innerHTML = '';
-      const list = sortedAnnouncements();
-      if (!list.length) {
-        const e = document.createElement('div'); e.className = 'ann-empty'; e.textContent = 'No announcements yet.';
-        el.appendChild(e); return;
-      }
-      list.slice(0, 3).forEach(a => el.appendChild(buildAnnItem(a)));
-      const older = list.slice(3);
-      if (older.length) {
-        const toggle = document.createElement('button');
-        toggle.type = 'button';
-        toggle.className = 'ann-older-toggle' + (annOlderOpen ? ' open' : '');
-        toggle.textContent = '▸ ' + older.length + ' older ▼';
-        const box = document.createElement('div');
-        box.className = 'ann-older' + (annOlderOpen ? '' : ' hidden');
-        older.forEach(a => box.appendChild(buildAnnItem(a)));
-        toggle.onclick = () => {
-          annOlderOpen = !annOlderOpen;
-          box.classList.toggle('hidden', !annOlderOpen);
-          toggle.classList.toggle('open', annOlderOpen);
-        };
-        el.appendChild(toggle); el.appendChild(box);
-      }
-    }
-    function renderAdminAnnouncements() {
-      const box = $('admin-ann-list');
-      box.innerHTML = '';
-      const list = sortedAnnouncements();
-      if (!list.length) { box.textContent = 'No announcements published.'; return; }
-      list.forEach(a => {
-        const row = document.createElement('div'); row.className = 'admin-ann-row';
-        const info = document.createElement('span');
-        info.textContent = fmtAnnDate(a.createdAt || 0) + ' — ' + (a.title || '(no title)');
-        const del = document.createElement('button'); del.type = 'button'; del.textContent = 'Delete';
-        del.onclick = () => {
-          if (!confirm('Delete this announcement?')) return;
-          persistAnnouncements(announcements.filter(x => x.id !== a.id), 'Deleted!');
-        };
-        row.appendChild(info); row.appendChild(del); box.appendChild(row);
-      });
-    }
-    async function persistAnnouncements(next, okMsg) {
-      const st = $('admin-ann-status');
-      st.style.color = 'var(--text-dim)'; st.textContent = 'Saving...';
-      try {
-        await setDoc(doc(db, 'content', 'list'), { items: state.content, announcements: next });
-        announcements = next;
-        renderAnnouncements(); renderAdminAnnouncements();
-        st.style.color = 'var(--green)'; st.textContent = okMsg;
-        return true;
-      } catch (e) {
-        st.style.color = 'var(--red)'; st.textContent = 'Error saving (admin only).';
-        return false;
-      }
-    }
-    $('admin-ann-publish').onclick = async () => {
-      const st = $('admin-ann-status');
-      const title = $('admin-ann-title').value.trim();
-      const text = $('admin-ann-text').value.trim();
-      if (!title && !text) { st.style.color = 'var(--red)'; st.textContent = 'Write a title or some text first.'; return; }
-      const post = { id: 'a_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title: title, text: text, createdAt: Date.now() };
-      const ok = await persistAnnouncements((announcements || []).concat([post]), 'Published!');
-      if (ok) { $('admin-ann-title').value = ''; $('admin-ann-text').value = ''; }
-    };
-
-    // ===== POLL VOTE ADJUSTMENT =====
-    function renderAdminVotes() {
-      const sel = $('admin-vote-option');
-      const prev = sel.value;
-      sel.innerHTML = '';
-      (state.poll.options || []).forEach(o => {
-        const opt = document.createElement('option'); opt.value = o.id; opt.textContent = o.name; sel.appendChild(opt);
-      });
-      if (prev && (state.poll.options || []).some(o => o.id === prev)) sel.value = prev;
-      updateAdminVoteInfo();
-    }
-    function updateAdminVoteInfo() {
-      const id = $('admin-vote-option').value;
-      const info = $('admin-vote-info');
-      if (!id) { info.textContent = 'No saved options yet.'; return; }
-      const adj = adjOf(id);
-      info.textContent = 'Real votes: ' + realVotes(id) + ' · Adjustment: ' + (adj > 0 ? '+' : '') + adj + ' · Shown: ' + shownVotes(id);
-    }
-    async function adjustVotes(mode) {
-      const st = $('admin-vote-status');
-      const id = $('admin-vote-option').value;
-      if (!id) return;
-      const n = Math.floor(Number($('admin-vote-amount').value));
-      if (mode !== 'reset' && (!Number.isFinite(n) || n <= 0)) { st.style.color = 'var(--red)'; st.textContent = 'Enter a positive number.'; return; }
-      let a = adjOf(id);
-      if (mode === 'add') a += n; else if (mode === 'remove') a -= n; else a = 0;
-      if (realVotes(id) + a < 0) a = -realVotes(id);
-      const adjust = Object.assign({}, state.poll.adjust || {});
-      adjust[id] = a;
-      st.style.color = 'var(--text-dim)'; st.textContent = 'Saving...';
-      try {
-        await setDoc(doc(db, 'poll', 'config'), { adjust: adjust }, { merge: true });
-        state.poll.adjust = adjust;
-        renderPoll(); updateAdminVoteInfo();
-        st.style.color = 'var(--green)'; st.textContent = 'Saved!';
-      } catch (e) {
-        st.style.color = 'var(--red)'; st.textContent = 'Error saving (admin only).';
-      }
-    }
-    $('admin-vote-add').onclick = () => adjustVotes('add');
-    $('admin-vote-remove').onclick = () => adjustVotes('remove');
-    $('admin-vote-reset').onclick = () => adjustVotes('reset');
-    $('admin-vote-option').onchange = updateAdminVoteInfo;
-
-    btnAdmin.onclick = openAdmin;
-    $('admin-cancel-1').onclick = closeAdmin;
-    $('admin-cancel-2').onclick = closeAdmin;
-    $('admin-poll-add-option').onclick = () => {
-      draftOptions.push({ id: 'opt_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: '', url: '' });
-      renderAdminOptions();
-    };
-    $('admin-poll-start').onclick = () => {
-      draftStartedAt = Date.now();
-      $('admin-poll-override').value = 'auto';
-      updateStartedInfo();
-      saveAll();
-    };
-    $('admin-save').onclick = saveAll;
-    $('admin-password-submit').onclick = async () => {
-      const err = $('admin-password-error');
-      err.style.color = 'var(--red)'; err.textContent = '';
-      try {
-        const r = await signInWithPopup(auth, new GoogleAuthProvider());
-        if (isAdmin()) { showEdit(); await loadAll(); }
-        else if (!ADMIN_UID) { err.style.color = 'var(--text-bright)'; err.textContent = 'Your UID: ' + r.user.uid + ' — paste it into ADMIN_UID in the code and in the Firestore rules.'; }
-        else { err.style.color = 'var(--red)'; err.textContent = 'UID denied!'; }
-      } catch (e) {
-        err.textContent = 'Login failed: ' + (e.code || e.message);
-      }
-    };
-
-    // ===== INIT =====
-    // Nothing is rendered before real data arrives: everything stays in "loading..." until loadAll finishes.
-    try {
-      await withTimeout(new Promise(res => { const un = onAuthStateChanged(auth, () => { un(); res(); }); }), 10000);
-    } catch (e) {}
-    if (isAdmin() || location.hash === '#admin') btnAdmin.classList.remove('hidden');
+async function castVote(optionId) {
+  if (!optionId || computePollStatus(state.poll) !== 'live') return;
+  const st = $('status');
+  try {
+    if (!auth.currentUser) await signInAnonymously(auth);
+    await setDoc(doc(db, 'votes', auth.currentUser.uid), { choice: optionId });
+    myVote = optionId;
     await loadAll();
-    setInterval(tickPoll, 1000);
-  </script>
+  } catch (e) {
+    st.style.color = 'var(--red)'; st.textContent = 'error while voting';
+    setTimeout(() => { st.style.color = ''; st.textContent = 'system online'; }, 3000);
+  }
+}
+
+// ===== ANNOUNCEMENTS (public display) =====
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+function fmtAnnDate(ms) {
+  const d = new Date(ms);
+  return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + ', ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+function sortedAnnouncements() {
+  return (announcements || []).slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+function buildAnnItem(a) {
+  const div = document.createElement('div'); div.className = 'ann-item';
+  const dt = document.createElement('div'); dt.className = 'ann-date'; dt.textContent = fmtAnnDate(a.createdAt || 0);
+  div.appendChild(dt);
+  if (a.title) { const ti = document.createElement('div'); ti.className = 'ann-title'; ti.textContent = a.title; div.appendChild(ti); }
+  if (a.text) { const tx = document.createElement('div'); tx.className = 'ann-text'; tx.textContent = a.text; div.appendChild(tx); }
+  return div;
+}
+// Only the 3 newest are shown; the rest go into the "older" dropdown.
+function renderAnnouncements() {
+  const el = $('announcements');
+  el.innerHTML = '';
+  const list = sortedAnnouncements();
+  if (!list.length) {
+    const e = document.createElement('div'); e.className = 'ann-empty'; e.textContent = 'No announcements yet.';
+    el.appendChild(e); return;
+  }
+  list.slice(0, 3).forEach(a => el.appendChild(buildAnnItem(a)));
+  const older = list.slice(3);
+  if (older.length) {
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'ann-older-toggle' + (annOlderOpen ? ' open' : '');
+    toggle.textContent = '▸ ' + older.length + ' older ▼';
+    const box = document.createElement('div');
+    box.className = 'ann-older' + (annOlderOpen ? '' : ' hidden');
+    older.forEach(a => box.appendChild(buildAnnItem(a)));
+    toggle.onclick = () => {
+      annOlderOpen = !annOlderOpen;
+      box.classList.toggle('hidden', !annOlderOpen);
+      toggle.classList.toggle('open', annOlderOpen);
+    };
+    el.appendChild(toggle); el.appendChild(box);
+  }
+}
+
+// ===== ADMIN GATE =====
+// No admin HTML/CSS/logic lives in this file. After a successful admin
+// login, the admin module is imported on demand and builds its own UI.
+const btnAdmin = $('btn-admin');
+let adminModulePromise = null;
+
+const adminCtx = {
+  db, auth, state,
+  realVotes, shownVotes, adjOf,
+  loadAll, renderAll, renderPoll, renderAnnouncements,
+  sortedAnnouncements, fmtDateTime, fmtAnnDate,
+  getAnnouncements: () => announcements,
+  setAnnouncements: v => { announcements = v; }
+};
+
+function flash(msg) {
+  const st = $('status');
+  st.style.color = 'var(--red)'; st.textContent = msg;
+  setTimeout(() => { st.style.color = ''; st.textContent = 'system online'; }, 3500);
+}
+
+async function enterAdmin() {
+  try {
+    if (!isAdmin()) {
+      await signInWithPopup(auth, new GoogleAuthProvider());
+      if (!isAdmin()) {
+        await signOut(auth);   // not the admin: drop this session
+        flash('access denied');
+        return;
+      }
+    }
+    btnAdmin.classList.remove('hidden');
+    if (!adminModulePromise) adminModulePromise = import(ADMIN_MODULE);
+    const mod = await adminModulePromise;
+    await mod.openAdmin(adminCtx);
+  } catch (e) {
+    adminModulePromise = null;
+    flash('login failed: ' + (e.code || e.message));
+  }
+}
+btnAdmin.onclick = enterAdmin;
+
+// ===== INIT =====
+// Nothing is rendered before real data arrives: everything stays in "loading..." until loadAll finishes.
+try {
+  await withTimeout(new Promise(res => { const un = onAuthStateChanged(auth, () => { un(); res(); }); }), 10000);
+} catch (e) {}
+if (isAdmin() || location.hash === '#admin') btnAdmin.classList.remove('hidden');
+await loadAll();
+setInterval(tickPoll, 1000);
+</script>
 </body>
 </html>
