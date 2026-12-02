@@ -361,6 +361,12 @@ const DEFAULT_LABELS = {
   voteAt: 'vote at:', voteBtn: 'VOTE', votedBtn: 'VOTED ✓', votingEnded: '▸ voting has ended', votingNotOpen: 'Voting is not open',
   rulesTitle: '▸ HOW VOTING WORKS', statusOnline: 'system online', voteError: 'error while voting', accessDenied: 'access denied'
 };
+const DEFAULT_SITE = {
+  siteName: 'ANNLYNN',
+  tagline: 'sabrina carpenter · grand theft auto vi · daft punk',
+  mascotUrl: 'AnnLynn%20Sabrina.png',
+  footer: "LABELS' FAVORITE SINGER"
+};
 // Falls back to defaults only when a label was never saved (undefined); an intentionally empty label stays empty.
 function L(k) {
   const v = state.site.labels && state.site.labels[k];
@@ -445,7 +451,7 @@ const THEME_KEYS = ['bg', 'card', 'inner', 'border', 'neon', 'green', 'red', 'te
 
 function renderSite() {
   const s = state.site;
-  if (!siteExists) { s.siteName = s.siteName || 'ANNLYNN'; }
+  if (!siteExists) { Object.keys(DEFAULT_SITE).forEach(k => { if (!s[k]) s[k] = DEFAULT_SITE[k]; }); }
   document.title = s.siteName || '';
   $('site-name').textContent = s.siteName || '';
   $('tagline-text').textContent = s.tagline || '';
