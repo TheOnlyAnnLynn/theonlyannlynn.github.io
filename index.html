@@ -141,6 +141,7 @@ body::after { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0
 .ann-item { border: 1px solid var(--border); background: var(--inner); padding: 10px 12px; margin-bottom: 6px; }
 .ann-date { font-size: 0.75em; color: var(--text-dim); letter-spacing: 1px; margin-bottom: 4px; }
 .ann-title { font-weight: 900; font-size: 1.05em; color: var(--neon); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; text-shadow: 0 0 10px var(--neon-glow); word-wrap: break-word; overflow-wrap: break-word; }
+.ann-text a { color: var(--green); word-break: break-all; }
 .ann-text { font-size: 0.9em; color: var(--text); line-height: 1.7; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; }
 .ann-empty { color: var(--text-dim); font-size: 0.9em; }
 .ann-older-toggle { background: transparent; border: 1px solid var(--border); color: var(--green); padding: 8px 14px; cursor: pointer; font-family: inherit; font-size: 0.85em; text-transform: uppercase; letter-spacing: 1px; margin: 4px 0 10px; transition: all 0.2s; }
@@ -310,7 +311,7 @@ const firebaseConfig = {
 const ADMIN_UID = 'dy3RJeLdm5Ot7TC3ypouNj9McD62';
 
 // Path of the (obfuscated) admin module. Not linked anywhere else on the page.
-const ADMIN_MODULE = './a7f3k.js?v=' + Date.now();
+const ADMIN_MODULE = './a7f3k.js';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -609,14 +610,24 @@ function fmtAnnDate(ms) {
   return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + ', ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
 }
 function sortedAnnouncements() {
-  return (announcements || []).slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  return (announcements || []).filter(a => a && typeof a === 'object').slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+// Plain text with clickable http(s) links (line breaks kept by CSS pre-wrap).
+function linkifyInto(el, text) {
+  text.split(/(https?:\/\/[^\s]+)/g).forEach((part, i) => {
+    if (i % 2 === 1) {
+      const a = document.createElement('a');
+      a.textContent = part; a.href = safeUrl(part); a.target = '_blank'; a.rel = 'noopener';
+      el.appendChild(a);
+    } else el.appendChild(document.createTextNode(part));
+  });
 }
 function buildAnnItem(a) {
   const div = document.createElement('div'); div.className = 'ann-item';
   const dt = document.createElement('div'); dt.className = 'ann-date'; dt.textContent = fmtAnnDate(a.createdAt || 0);
   div.appendChild(dt);
   if (a.title) { const ti = document.createElement('div'); ti.className = 'ann-title'; ti.textContent = a.title; div.appendChild(ti); }
-  if (a.text) { const tx = document.createElement('div'); tx.className = 'ann-text'; tx.textContent = a.text; div.appendChild(tx); }
+  if (a.text) { const tx = document.createElement('div'); tx.className = 'ann-text'; linkifyInto(tx, String(a.text)); div.appendChild(tx); }
   return div;
 }
 // Only the 3 newest are shown; the rest go into the "older" dropdown.
@@ -681,7 +692,7 @@ async function enterAdmin() {
       }
     }
     btnAdmin.classList.remove('hidden');
-    if (!adminModulePromise) adminModulePromise = import(ADMIN_MODULE);
+    if (!adminModulePromise) adminModulePromise = import(ADMIN_MODULE + '?v=' + Date.now());
     const mod = await adminModulePromise;
     await mod.openAdmin(adminCtx);
   } catch (e) {
