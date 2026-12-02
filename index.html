@@ -180,7 +180,7 @@
     </div>
 
     <header class="hero">
-      <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='150' height='150'><rect width='150' height='150' fill='%23001664'/><text x='50%25' y='54%25' font-family='Courier New, monospace' font-size='64' font-weight='900' fill='%230064ec' text-anchor='middle' dominant-baseline='middle'>A</text></svg>" alt="ANNLYNN Mascot" class="mascot">
+      <img src="AnnLynn%20Sabrina.png" alt="ANNLYNN Mascot" class="mascot">
       <h1>ANNLYNN</h1>
       <div class="tag">placeholder tagline <span class="blink">_</span></div>
       <div id="status" class="connecting">connecting... please wait</div>
@@ -428,6 +428,7 @@
     let draftOptions = [];
     let draftStartedAt = null;
     let firstLoad = true;
+    let lastPollStatus = null;
 
     const $ = id => document.getElementById(id);
     function pad2(n) { return String(n).padStart(2, '0'); }
@@ -488,13 +489,33 @@
       });
     }
 
-    function renderPoll() {
+    function fmtCountdown(ms) {
+      if (ms < 0) ms = 0;
+      const t = Math.floor(ms / 1000);
+      const d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60), sec = t % 60;
+      return (d > 0 ? d + 'd ' : '') + pad2(h) + ':' + pad2(m) + ':' + pad2(sec);
+    }
+    function updatePollBadge() {
       const status = computePollStatus(state.poll);
       const badgeEl = $('disp-poll-badge');
       badgeEl.className = 'poll-badge ' + (status === 'live' ? 'live' : status === 'ended' ? 'ended' : 'pending');
-      if (status === 'live') badgeEl.textContent = '▸ LIVE';
+      if (status === 'live') {
+        const timed = state.poll.override !== 'live' && state.poll.endsAt;
+        badgeEl.textContent = '▸ LIVE' + (timed ? ' · ENDS IN ' + fmtCountdown(state.poll.endsAt - Date.now()) : '');
+      }
       else if (status === 'pending') badgeEl.textContent = '▸ NOT STARTED';
-      else badgeEl.textContent = '▸ ' + (state.poll.endsAt ? ('ENDED (' + fmtDateTime(state.poll.endsAt) + ')') : 'ENDED');
+      else badgeEl.textContent = '▸ ENDED' + (state.poll.endsAt ? ' · ' + fmtDateTime(state.poll.endsAt) : '');
+    }
+    function tickPoll() {
+      if (!document.body.dataset.ready) return;
+      if (computePollStatus(state.poll) !== lastPollStatus) renderPoll();
+      else updatePollBadge();
+    }
+
+    function renderPoll() {
+      const status = computePollStatus(state.poll);
+      lastPollStatus = status;
+      updatePollBadge();
 
       $('disp-poll-title').textContent = state.poll.title;
 
@@ -524,7 +545,9 @@
         container.appendChild(row);
       });
 
-      let metaExtra = total + ' votos';
+      let metaExtra = '';
+      if (status === 'live' && state.poll.override !== 'live' && state.poll.endsAt) metaExtra += 'ends ' + fmtDateTime(state.poll.endsAt) + ' · ';
+      metaExtra += total + ' votos';
       if (total > 0 && !tie) {
         const w = options.find(o => o.id === winnerId);
         if (w) metaExtra += ' · <span class="leading">▸ ' + esc(w.name) + ' leading</span>';
@@ -725,7 +748,7 @@
     } catch (e) {}
     if (isAdmin() || location.hash === '#admin') btnAdmin.classList.remove('hidden');
     await loadAll();
-    setInterval(renderPoll, 15000);
+    setInterval(tickPoll, 1000);
   </script>
 </body>
 </html>
