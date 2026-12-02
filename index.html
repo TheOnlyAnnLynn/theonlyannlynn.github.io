@@ -404,7 +404,7 @@
 
     // Cole aqui o UID da sua conta Google (aparece ao entrar no ADMIN pela primeira vez).
     // O mesmo UID tem que estar nas regras do Firestore.
-    const ADMIN_UID = '';
+    const ADMIN_UID = 'dy3RJeLdm5Ot7TC3ypouNj9McD62';
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -689,7 +689,7 @@
         const r = await signInWithPopup(auth, new GoogleAuthProvider());
         if (isAdmin()) { showEdit(); await loadAll(); }
         else if (!ADMIN_UID) { err.style.color = 'var(--text-bright)'; err.textContent = 'Seu UID: ' + r.user.uid + ' — cole em ADMIN_UID no código e nas regras do Firestore.'; }
-        else err.textContent = 'Esta conta não é admin.';
+        else { err.style.color = 'var(--red)'; err.textContent = 'UID negado!'; }
       } catch (e) {
         err.textContent = 'Falha no login: ' + (e.code || e.message);
       }
