@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -64,7 +64,7 @@
     .card-body { padding: 14px 16px; }
     .card.collapsed .card-body { display: none; }
 
-    /* loading state: esconde o conteudo ate o Firebase responder */
+    /* loading state: hides content until Firebase responds */
     .card-body.loading > * { display: none !important; }
     .card-body.loading::before { content: "loading..."; color: var(--text-dim); font-size: 0.9em; letter-spacing: 1px; animation: status-pulse 1.2s infinite; }
 
@@ -167,6 +167,8 @@
 
     @media (max-width: 640px) { .hero h1 { font-size: 2.2em; } .hero img.mascot { width: 120px; height: 120px; } }
     @media (max-width: 400px) { .hero h1 { font-size: 1.8em; } }
+    .admin-notice { border: 1px solid var(--amber); color: var(--amber); background: rgba(242,223,176,0.06); padding: 10px 12px; font-size: 0.8em; line-height: 1.6; margin-bottom: 14px; }
+    .admin-notice strong { color: var(--text-bright); }
     .admin-field select { width: 100%; background: #1a060b; border: 1px solid var(--border); color: var(--text-bright); font-family: inherit; padding: 8px; font-size: 0.85em; }
   </style>
 </head>
@@ -189,8 +191,8 @@
     <div class="sec-drop" id="sec-about">
       <div class="sec-head">◈ ABOUT</div>
       <div class="sec-body"><div class="about-text">
-        <p>(placeholder — texto sobre o projeto entra aqui)</p>
-        <p>(placeholder — segundo parágrafo, história/missão)</p>
+        <p>(placeholder — text about the project goes here)</p>
+        <p>(placeholder — second paragraph, story/mission)</p>
         <p>(placeholder — call to action)</p>
       </div></div>
     </div>
@@ -199,8 +201,8 @@
       <div class="sec-head">◈ CONTACT</div>
       <div class="sec-body">
         <div class="about-text">
-          <p>(placeholder — como entrar em contato)</p>
-          <p>(placeholder — email / social / formulário)</p>
+          <p>(placeholder — how to get in touch)</p>
+          <p>(placeholder — email / social / form)</p>
         </div>
       </div>
     </div>
@@ -247,9 +249,9 @@
         <div class="info-box">
           <strong>▸ HOW VOTING WORKS</strong>
           <ul>
-            <li>(placeholder) Explique aqui como o voto funciona.</li>
-            <li>(placeholder) Regra 2.</li>
-            <li>(placeholder) Regra 3.</li>
+            <li>(placeholder) Explain here how voting works.</li>
+            <li>(placeholder) Rule 2.</li>
+            <li>(placeholder) Rule 3.</li>
           </ul>
         </div>
       </div>
@@ -263,47 +265,48 @@
       <div id="admin-password-step">
         <h2>◈ ADMIN LOGIN</h2>
         <div class="admin-field">
-          <label>Entre com a conta Google de admin</label>
+          <label>Sign in with the admin Google account</label>
         </div>
         <div class="admin-actions">
-          <button class="btn" id="admin-password-submit">ENTRAR COM GOOGLE</button>
-          <button class="btn admin-close" id="admin-cancel-1">CANCELAR</button>
+          <button class="btn" id="admin-password-submit">SIGN IN WITH GOOGLE</button>
+          <button class="btn admin-close" id="admin-cancel-1">CANCEL</button>
         </div>
         <div id="admin-password-error" style="color: var(--red); font-size: 0.8em; margin-top: 8px; word-break: break-all;"></div>
       </div>
       <div id="admin-edit-step" class="hidden">
-        <h2>◈ PAINEL ADMIN</h2>
+        <h2>◈ ADMIN PANEL</h2>
+        <div class="admin-notice">⚠ <strong>ENGLISH ONLY:</strong> everything entered here (security items, trade link names, content titles, poll title and options) must be written in English, since the whole site is in English.</div>
         <div class="admin-field"><label>CA (token info)</label><input type="text" id="admin-ca"></div>
         <div class="admin-field"><label>Total Supply</label><input type="text" id="admin-supply"></div>
-        <div class="admin-field"><label>Security (um por linha)</label><textarea id="admin-security"></textarea></div>
+        <div class="admin-field"><label>Security (one per line)</label><textarea id="admin-security"></textarea></div>
         <div class="admin-field"><label>Buy Tax</label><input type="text" id="admin-buytax"></div>
         <div class="admin-field"><label>Sell Tax</label><input type="text" id="admin-selltax"></div>
-        <div class="admin-field"><label>Trade links (Nome|URL, um por linha)</label><textarea id="admin-trade"></textarea></div>
-        <div class="admin-field"><label>Content items (Título|URL, um por linha)</label><textarea id="admin-content" style="min-height:110px;"></textarea></div>
-        <div class="admin-field"><label>Poll — título</label><input type="text" id="admin-poll-title"></div>
+        <div class="admin-field"><label>Trade links (Name|URL, one per line)</label><textarea id="admin-trade"></textarea></div>
+        <div class="admin-field"><label>Content items (Title|URL, one per line)</label><textarea id="admin-content" style="min-height:110px;"></textarea></div>
+        <div class="admin-field"><label>Poll — title</label><input type="text" id="admin-poll-title"></div>
         <div class="admin-field">
-          <label>Opções da poll</label>
+          <label>Poll options</label>
           <div id="admin-poll-options"></div>
-          <button class="btn admin-opt-add" id="admin-poll-add-option" type="button">+ ADICIONAR OPÇÃO</button>
+          <button class="btn admin-opt-add" id="admin-poll-add-option" type="button">+ ADD OPTION</button>
         </div>
         <div class="admin-row-2">
-          <div class="admin-field"><label>Encerra em (dia/hora/segundo)</label><input type="datetime-local" step="1" id="admin-poll-endsat"></div>
+          <div class="admin-field"><label>Ends at (date/time/second)</label><input type="datetime-local" step="1" id="admin-poll-endsat"></div>
           <div class="admin-field">
-            <label>Modo</label>
+            <label>Mode</label>
             <select id="admin-poll-override">
-              <option value="auto">Automático (segue o timer)</option>
-              <option value="live">Forçar LIVE</option>
-              <option value="ended">Forçar ENDED</option>
+              <option value="auto">Automatic (follows the timer)</option>
+              <option value="live">Force LIVE</option>
+              <option value="ended">Force ENDED</option>
             </select>
           </div>
         </div>
         <div class="admin-field">
-          <button class="btn" id="admin-poll-start" type="button">START POLL (começa agora)</button>
+          <button class="btn" id="admin-poll-start" type="button">START POLL (starts now)</button>
           <span id="admin-poll-started-info" style="font-size: 0.78em; color: var(--text-dim); margin-left: 8px;"></span>
         </div>
         <div class="admin-actions">
-          <button class="btn" id="admin-save">SALVAR</button>
-          <button class="btn admin-close" id="admin-cancel-2">FECHAR</button>
+          <button class="btn" id="admin-save">SAVE</button>
+          <button class="btn admin-close" id="admin-cancel-2">CLOSE</button>
         </div>
         <div id="admin-save-status" style="font-size: 0.8em; margin-top: 8px;"></div>
       </div>
@@ -365,7 +368,7 @@
       };
     });
 
-    // Se o Firebase nao carregar de jeito nenhum (bloqueio de rede, etc), avisa em vez de ficar travado.
+    // If Firebase never loads (network block, etc), show a message instead of hanging.
     setTimeout(() => {
       if (document.body.dataset.ready) return;
       const st = document.getElementById('status');
@@ -388,8 +391,8 @@
       appId: "1:584819786796:web:87ebb4722709570843bd89"
     };
 
-    // Cole aqui o UID da sua conta Google (aparece ao entrar no ADMIN pela primeira vez).
-    // O mesmo UID tem que estar nas regras do Firestore.
+    // Paste your Google account UID here (shown when you first sign in to ADMIN).
+    // The same UID must be in the Firestore rules.
     const ADMIN_UID = 'dy3RJeLdm5Ot7TC3ypouNj9McD62';
 
     const app = initializeApp(firebaseConfig);
@@ -541,30 +544,30 @@
           '<span class="choice-stats">' + votes + ' <span class="pct">' + pct + '%</span></span></div>' +
           '<div class="bar-track"><div class="bar-fill' + (isWinner ? ' winner' : '') + '" style="width:' + pct + '%"></div></div>' +
           '<div class="choice-footer"><span class="choice-addr">vote at: <a class="addr" href="' + esc(safeUrl(o.url)) + '" target="_blank" rel="noopener">' + esc((o.url || '').replace(/^https?:\/\//, '')) + '</a></span>' +
-          '<button class="btn vote-btn" data-id="' + esc(o.id) + '">' + (myVote === o.id ? 'VOTADO ✓' : 'VOTE') + '</button></div>';
+          '<button class="btn vote-btn" data-id="' + esc(o.id) + '">' + (myVote === o.id ? 'VOTED ✓' : 'VOTE') + '</button></div>';
         container.appendChild(row);
       });
 
       let metaExtra = '';
       if (status === 'live' && state.poll.override !== 'live' && state.poll.endsAt) metaExtra += 'ends ' + fmtDateTime(state.poll.endsAt) + ' · ';
-      metaExtra += total + ' votos';
+      metaExtra += total + (total === 1 ? ' vote' : ' votes');
       if (total > 0 && !tie) {
         const w = options.find(o => o.id === winnerId);
         if (w) metaExtra += ' · <span class="leading">▸ ' + esc(w.name) + ' leading</span>';
-      } else if (total > 0 && tie) metaExtra += ' · empate';
+      } else if (total > 0 && tie) metaExtra += ' · tie';
       $('disp-poll-meta').innerHTML = metaExtra;
 
       container.querySelectorAll('.vote-btn').forEach(btn => {
         const canVote = status === 'live';
         btn.disabled = !canVote;
-        btn.title = canVote ? '' : 'Votação não está aberta';
+        btn.title = canVote ? '' : 'Voting is not open';
         btn.onclick = () => castVote(btn.getAttribute('data-id'));
       });
     }
 
     function renderAll() { renderToken(); renderContent(); renderPoll(); }
 
-    // Tira os "loading..." e troca o status quando TODAS as abas terminaram de carregar.
+    // Removes "loading..." and updates status once ALL sections have loaded.
     function finishLoading(failed) {
       document.querySelectorAll('.card-body.loading').forEach(el => el.classList.remove('loading'));
       $('ca-addr').classList.remove('loading');
@@ -623,7 +626,7 @@
         myVote = optionId;
         await loadAll();
       } catch (e) {
-        st.style.color = 'var(--red)'; st.textContent = 'erro ao votar';
+        st.style.color = 'var(--red)'; st.textContent = 'error while voting';
         setTimeout(() => { st.style.color = ''; st.textContent = 'system online'; }, 3000);
       }
     }
@@ -644,7 +647,7 @@
       box.innerHTML = '';
       draftOptions.forEach((o, i) => {
         const row = document.createElement('div'); row.className = 'admin-opt-row';
-        const n = document.createElement('input'); n.type = 'text'; n.placeholder = 'Nome'; n.value = o.name || '';
+        const n = document.createElement('input'); n.type = 'text'; n.placeholder = 'Name'; n.value = o.name || '';
         n.oninput = () => { draftOptions[i].name = n.value; };
         const u = document.createElement('input'); u.type = 'text'; u.placeholder = 'URL'; u.value = o.url || '';
         u.oninput = () => { draftOptions[i].url = u.value; };
@@ -654,7 +657,7 @@
       });
     }
     function updateStartedInfo() {
-      $('admin-poll-started-info').textContent = draftStartedAt ? ('iniciada em ' + fmtDateTime(draftStartedAt)) : 'ainda não iniciada';
+      $('admin-poll-started-info').textContent = draftStartedAt ? ('started on ' + fmtDateTime(draftStartedAt)) : 'not started yet';
     }
     function fillAdminForm() {
       $('admin-ca').value = state.token.ca;
@@ -681,7 +684,7 @@
 
     async function saveAll() {
       const statusEl = $('admin-save-status');
-      statusEl.style.color = 'var(--text-dim)'; statusEl.textContent = 'Salvando...';
+      statusEl.style.color = 'var(--text-dim)'; statusEl.textContent = 'Saving...';
       const newToken = {
         ca: $('admin-ca').value,
         supply: $('admin-supply').value,
@@ -708,9 +711,9 @@
         await setDoc(doc(db, 'poll', 'config'), newPoll);
         state.token = newToken; state.content = newContent; state.poll = newPoll;
         renderAll();
-        statusEl.style.color = 'var(--green)'; statusEl.textContent = 'Salvo!';
+        statusEl.style.color = 'var(--green)'; statusEl.textContent = 'Saved!';
       } catch (e) {
-        statusEl.style.color = 'var(--red)'; statusEl.textContent = 'Erro ao salvar (só o admin pode editar).';
+        statusEl.style.color = 'var(--red)'; statusEl.textContent = 'Error saving (admin only).';
       }
     }
 
@@ -734,15 +737,15 @@
       try {
         const r = await signInWithPopup(auth, new GoogleAuthProvider());
         if (isAdmin()) { showEdit(); await loadAll(); }
-        else if (!ADMIN_UID) { err.style.color = 'var(--text-bright)'; err.textContent = 'Seu UID: ' + r.user.uid + ' — cole em ADMIN_UID no código e nas regras do Firestore.'; }
-        else { err.style.color = 'var(--red)'; err.textContent = 'UID negado!'; }
+        else if (!ADMIN_UID) { err.style.color = 'var(--text-bright)'; err.textContent = 'Your UID: ' + r.user.uid + ' — paste it into ADMIN_UID in the code and in the Firestore rules.'; }
+        else { err.style.color = 'var(--red)'; err.textContent = 'UID denied!'; }
       } catch (e) {
-        err.textContent = 'Falha no login: ' + (e.code || e.message);
+        err.textContent = 'Login failed: ' + (e.code || e.message);
       }
     };
 
     // ===== INIT =====
-    // Nada e renderizado antes dos dados reais chegarem: tudo fica em "loading..." ate o loadAll terminar.
+    // Nothing is rendered before real data arrives: everything stays in "loading..." until loadAll finishes.
     try {
       await withTimeout(new Promise(res => { const un = onAuthStateChanged(auth, () => { un(); res(); }); }), 10000);
     } catch (e) {}
