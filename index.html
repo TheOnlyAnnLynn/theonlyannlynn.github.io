@@ -167,6 +167,20 @@
 
     @media (max-width: 640px) { .hero h1 { font-size: 2.2em; } .hero img.mascot { width: 120px; height: 120px; } }
     @media (max-width: 400px) { .hero h1 { font-size: 1.8em; } }
+    .ann-item { border: 1px solid var(--border); background: #1a060b; padding: 10px 12px; margin-bottom: 6px; }
+    .ann-date { font-size: 0.75em; color: var(--text-dim); letter-spacing: 1px; margin-bottom: 4px; }
+    .ann-title { font-weight: 900; font-size: 1.05em; color: var(--neon); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; text-shadow: 0 0 10px var(--neon-glow); word-wrap: break-word; overflow-wrap: break-word; }
+    .ann-text { font-size: 0.9em; color: var(--text); line-height: 1.7; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; }
+    .ann-empty { color: var(--text-dim); font-size: 0.9em; }
+    .ann-older-toggle { background: transparent; border: 1px solid var(--border); color: var(--green); padding: 8px 14px; cursor: pointer; font-family: inherit; font-size: 0.85em; text-transform: uppercase; letter-spacing: 1px; margin: 4px 0 10px; transition: all 0.2s; }
+    .ann-older-toggle:hover, .ann-older-toggle.open { border-color: var(--green); box-shadow: 0 0 10px var(--green-glow); }
+    .admin-section { border-top: 1px solid var(--border); margin-top: 18px; padding-top: 14px; }
+    .admin-section h3 { color: var(--green); font-size: 0.9em; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
+    .admin-section h3 small { color: var(--text-dim); font-size: 0.8em; letter-spacing: 0; text-transform: none; }
+    .admin-info { font-size: 0.82em; color: var(--text-bright); margin: 4px 0; word-break: break-word; }
+    .admin-ann-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; border: 1px solid var(--border); padding: 6px 8px; margin-bottom: 6px; font-size: 0.8em; }
+    .admin-ann-row span { flex: 1; min-width: 0; word-break: break-word; }
+    .admin-ann-row button { flex: 0 0 auto; padding: 5px 10px; border: 1px solid var(--red); color: var(--red); background: transparent; cursor: pointer; font-family: inherit; font-size: 0.85em; text-transform: uppercase; }
     .admin-notice { border: 1px solid var(--amber); color: var(--amber); background: rgba(242,223,176,0.06); padding: 10px 12px; font-size: 0.8em; line-height: 1.6; margin-bottom: 14px; }
     .admin-notice strong { color: var(--text-bright); }
     .admin-field select { width: 100%; background: #1a060b; border: 1px solid var(--border); color: var(--text-bright); font-family: inherit; padding: 8px; font-size: 0.85em; }
@@ -232,6 +246,11 @@
     <section class="card" id="card-trade">
       <div class="card-head" onclick="toggleCard('trade')"><div class="dot"></div> TRADE <span class="toggle">▼</span></div>
       <div class="card-body loading"><div class="trade-grid" id="links"></div></div>
+    </section>
+
+    <section class="card" id="card-announcements">
+      <div class="card-head" onclick="toggleCard('announcements')"><div class="dot"></div> ANNOUNCEMENTS <span class="toggle">▼</span></div>
+      <div class="card-body loading" id="announcements"></div>
     </section>
 
     <section class="card" id="card-content">
@@ -309,6 +328,32 @@
           <button class="btn admin-close" id="admin-cancel-2">CLOSE</button>
         </div>
         <div id="admin-save-status" style="font-size: 0.8em; margin-top: 8px;"></div>
+
+        <div class="admin-section">
+          <h3>◈ Adjust poll votes <small>(applies immediately)</small></h3>
+          <div class="admin-row-2">
+            <div class="admin-field"><label>Option (save the poll first if you just added one)</label><select id="admin-vote-option"></select></div>
+            <div class="admin-field"><label>Amount</label><input type="number" min="1" step="1" value="1" id="admin-vote-amount"></div>
+          </div>
+          <div class="admin-info" id="admin-vote-info"></div>
+          <div class="admin-actions" style="margin-top: 8px;">
+            <button class="btn" id="admin-vote-add" type="button">+ ADD VOTES</button>
+            <button class="btn" id="admin-vote-remove" type="button">− REMOVE VOTES</button>
+            <button class="btn admin-close" id="admin-vote-reset" type="button">RESET ADJUSTMENT</button>
+          </div>
+          <div id="admin-vote-status" style="font-size: 0.8em; margin-top: 8px;"></div>
+        </div>
+
+        <div class="admin-section">
+          <h3>◈ Announcements <small>(applies immediately · English only)</small></h3>
+          <div class="admin-field"><label>Title</label><input type="text" id="admin-ann-title"></div>
+          <div class="admin-field"><label>Text</label><textarea id="admin-ann-text" style="min-height:90px;"></textarea></div>
+          <div class="admin-actions" style="margin-top: 8px;">
+            <button class="btn" id="admin-ann-publish" type="button">PUBLISH ANNOUNCEMENT</button>
+          </div>
+          <div id="admin-ann-status" style="font-size: 0.8em; margin: 8px 0;"></div>
+          <div class="admin-field"><label>Published (newest first)</label><div id="admin-ann-list"></div></div>
+        </div>
       </div>
     </div>
   </div>
@@ -432,6 +477,8 @@
     let draftStartedAt = null;
     let firstLoad = true;
     let lastPollStatus = null;
+    let announcements = [];
+    let annOlderOpen = false;
 
     const $ = id => document.getElementById(id);
     function pad2(n) { return String(n).padStart(2, '0'); }
@@ -461,6 +508,9 @@
       if (poll.endsAt && Date.now() >= poll.endsAt) return 'ended';
       return 'live';
     }
+    function realVotes(id) { return voteCounts[id] || 0; }
+    function adjOf(id) { return (state.poll.adjust && state.poll.adjust[id]) || 0; }
+    function shownVotes(id) { return Math.max(0, realVotes(id) + adjOf(id)); }
     function isAdmin() {
       const u = auth.currentUser;
       return !!(u && !u.isAnonymous && ADMIN_UID && u.uid === ADMIN_UID);
@@ -523,10 +573,10 @@
       $('disp-poll-title').textContent = state.poll.title;
 
       const options = state.poll.options || [];
-      const total = options.reduce((a, o) => a + (voteCounts[o.id] || 0), 0);
+      const total = options.reduce((a, o) => a + shownVotes(o.id), 0);
       let winnerId = null, winnerVotes = -1, tie = false;
       options.forEach(o => {
-        const v = voteCounts[o.id] || 0;
+        const v = shownVotes(o.id);
         if (v > winnerVotes) { winnerVotes = v; winnerId = o.id; tie = false; }
         else if (v === winnerVotes) tie = true;
       });
@@ -534,7 +584,7 @@
       const container = $('poll-choices');
       container.innerHTML = '';
       options.forEach(o => {
-        const votes = voteCounts[o.id] || 0;
+        const votes = shownVotes(o.id);
         const pct = total ? Math.round(votes / total * 100) : 0;
         const isWinner = total > 0 && !tie && o.id === winnerId;
         const row = document.createElement('div');
@@ -565,7 +615,7 @@
       });
     }
 
-    function renderAll() { renderToken(); renderContent(); renderPoll(); }
+    function renderAll() { renderToken(); renderContent(); renderAnnouncements(); renderPoll(); }
 
     // Removes "loading..." and updates status once ALL sections have loaded.
     function finishLoading(failed) {
@@ -593,7 +643,7 @@
           catch (e) { failed = true; }
         })(),
         (async () => {
-          try { const d = await withTimeout(getDoc(doc(db, 'content', 'list')), T); if (d.exists() && d.data().items) state.content = d.data().items; }
+          try { const d = await withTimeout(getDoc(doc(db, 'content', 'list')), T); if (d.exists()) { if (d.data().items) state.content = d.data().items; announcements = d.data().announcements || []; } }
           catch (e) { failed = true; }
         })(),
         (async () => {
@@ -674,6 +724,8 @@
       $('admin-poll-override').value = state.poll.override || 'auto';
       draftStartedAt = state.poll.startedAt || null;
       updateStartedInfo();
+      renderAdminVotes();
+      renderAdminAnnouncements();
     }
     function parseLines(txt, a, b) {
       return txt.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
@@ -705,17 +757,148 @@
         endsAt: endsVal ? new Date(endsVal).getTime() : null,
         override: $('admin-poll-override').value
       };
+      newPoll.adjust = {};
+      newPoll.options.forEach(o => { if (state.poll.adjust && state.poll.adjust[o.id]) newPoll.adjust[o.id] = state.poll.adjust[o.id]; });
       try {
         await setDoc(doc(db, 'token', 'info'), newToken);
-        await setDoc(doc(db, 'content', 'list'), { items: newContent });
+        await setDoc(doc(db, 'content', 'list'), { items: newContent, announcements: announcements });
         await setDoc(doc(db, 'poll', 'config'), newPoll);
         state.token = newToken; state.content = newContent; state.poll = newPoll;
-        renderAll();
+        renderAll(); renderAdminVotes();
         statusEl.style.color = 'var(--green)'; statusEl.textContent = 'Saved!';
       } catch (e) {
         statusEl.style.color = 'var(--red)'; statusEl.textContent = 'Error saving (admin only).';
       }
     }
+
+    // ===== ANNOUNCEMENTS =====
+    const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+    function fmtAnnDate(ms) {
+      const d = new Date(ms);
+      return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + ', ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    }
+    function sortedAnnouncements() {
+      return (announcements || []).slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    }
+    function buildAnnItem(a) {
+      const div = document.createElement('div'); div.className = 'ann-item';
+      const dt = document.createElement('div'); dt.className = 'ann-date'; dt.textContent = fmtAnnDate(a.createdAt || 0);
+      div.appendChild(dt);
+      if (a.title) { const ti = document.createElement('div'); ti.className = 'ann-title'; ti.textContent = a.title; div.appendChild(ti); }
+      if (a.text) { const tx = document.createElement('div'); tx.className = 'ann-text'; tx.textContent = a.text; div.appendChild(tx); }
+      return div;
+    }
+    // Only the 3 newest are shown; the rest go into the "older" dropdown.
+    function renderAnnouncements() {
+      const el = $('announcements');
+      el.innerHTML = '';
+      const list = sortedAnnouncements();
+      if (!list.length) {
+        const e = document.createElement('div'); e.className = 'ann-empty'; e.textContent = 'No announcements yet.';
+        el.appendChild(e); return;
+      }
+      list.slice(0, 3).forEach(a => el.appendChild(buildAnnItem(a)));
+      const older = list.slice(3);
+      if (older.length) {
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'ann-older-toggle' + (annOlderOpen ? ' open' : '');
+        toggle.textContent = '▸ ' + older.length + ' older ▼';
+        const box = document.createElement('div');
+        box.className = 'ann-older' + (annOlderOpen ? '' : ' hidden');
+        older.forEach(a => box.appendChild(buildAnnItem(a)));
+        toggle.onclick = () => {
+          annOlderOpen = !annOlderOpen;
+          box.classList.toggle('hidden', !annOlderOpen);
+          toggle.classList.toggle('open', annOlderOpen);
+        };
+        el.appendChild(toggle); el.appendChild(box);
+      }
+    }
+    function renderAdminAnnouncements() {
+      const box = $('admin-ann-list');
+      box.innerHTML = '';
+      const list = sortedAnnouncements();
+      if (!list.length) { box.textContent = 'No announcements published.'; return; }
+      list.forEach(a => {
+        const row = document.createElement('div'); row.className = 'admin-ann-row';
+        const info = document.createElement('span');
+        info.textContent = fmtAnnDate(a.createdAt || 0) + ' — ' + (a.title || '(no title)');
+        const del = document.createElement('button'); del.type = 'button'; del.textContent = 'Delete';
+        del.onclick = () => {
+          if (!confirm('Delete this announcement?')) return;
+          persistAnnouncements(announcements.filter(x => x.id !== a.id), 'Deleted!');
+        };
+        row.appendChild(info); row.appendChild(del); box.appendChild(row);
+      });
+    }
+    async function persistAnnouncements(next, okMsg) {
+      const st = $('admin-ann-status');
+      st.style.color = 'var(--text-dim)'; st.textContent = 'Saving...';
+      try {
+        await setDoc(doc(db, 'content', 'list'), { items: state.content, announcements: next });
+        announcements = next;
+        renderAnnouncements(); renderAdminAnnouncements();
+        st.style.color = 'var(--green)'; st.textContent = okMsg;
+        return true;
+      } catch (e) {
+        st.style.color = 'var(--red)'; st.textContent = 'Error saving (admin only).';
+        return false;
+      }
+    }
+    $('admin-ann-publish').onclick = async () => {
+      const st = $('admin-ann-status');
+      const title = $('admin-ann-title').value.trim();
+      const text = $('admin-ann-text').value.trim();
+      if (!title && !text) { st.style.color = 'var(--red)'; st.textContent = 'Write a title or some text first.'; return; }
+      const post = { id: 'a_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title: title, text: text, createdAt: Date.now() };
+      const ok = await persistAnnouncements((announcements || []).concat([post]), 'Published!');
+      if (ok) { $('admin-ann-title').value = ''; $('admin-ann-text').value = ''; }
+    };
+
+    // ===== POLL VOTE ADJUSTMENT =====
+    function renderAdminVotes() {
+      const sel = $('admin-vote-option');
+      const prev = sel.value;
+      sel.innerHTML = '';
+      (state.poll.options || []).forEach(o => {
+        const opt = document.createElement('option'); opt.value = o.id; opt.textContent = o.name; sel.appendChild(opt);
+      });
+      if (prev && (state.poll.options || []).some(o => o.id === prev)) sel.value = prev;
+      updateAdminVoteInfo();
+    }
+    function updateAdminVoteInfo() {
+      const id = $('admin-vote-option').value;
+      const info = $('admin-vote-info');
+      if (!id) { info.textContent = 'No saved options yet.'; return; }
+      const adj = adjOf(id);
+      info.textContent = 'Real votes: ' + realVotes(id) + ' · Adjustment: ' + (adj > 0 ? '+' : '') + adj + ' · Shown: ' + shownVotes(id);
+    }
+    async function adjustVotes(mode) {
+      const st = $('admin-vote-status');
+      const id = $('admin-vote-option').value;
+      if (!id) return;
+      const n = Math.floor(Number($('admin-vote-amount').value));
+      if (mode !== 'reset' && (!Number.isFinite(n) || n <= 0)) { st.style.color = 'var(--red)'; st.textContent = 'Enter a positive number.'; return; }
+      let a = adjOf(id);
+      if (mode === 'add') a += n; else if (mode === 'remove') a -= n; else a = 0;
+      if (realVotes(id) + a < 0) a = -realVotes(id);
+      const adjust = Object.assign({}, state.poll.adjust || {});
+      adjust[id] = a;
+      st.style.color = 'var(--text-dim)'; st.textContent = 'Saving...';
+      try {
+        await setDoc(doc(db, 'poll', 'config'), { adjust: adjust }, { merge: true });
+        state.poll.adjust = adjust;
+        renderPoll(); updateAdminVoteInfo();
+        st.style.color = 'var(--green)'; st.textContent = 'Saved!';
+      } catch (e) {
+        st.style.color = 'var(--red)'; st.textContent = 'Error saving (admin only).';
+      }
+    }
+    $('admin-vote-add').onclick = () => adjustVotes('add');
+    $('admin-vote-remove').onclick = () => adjustVotes('remove');
+    $('admin-vote-reset').onclick = () => adjustVotes('reset');
+    $('admin-vote-option').onchange = updateAdminVoteInfo;
 
     btnAdmin.onclick = openAdmin;
     $('admin-cancel-1').onclick = closeAdmin;
