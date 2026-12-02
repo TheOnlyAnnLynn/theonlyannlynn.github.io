@@ -349,7 +349,23 @@ function safeImg(u) {
   u = String(u || '').trim();
   return /^\s*(javascript|vbscript|data:text)/i.test(u) ? '' : u;
 }
-function L(k) { return (state.site.labels && state.site.labels[k]) || ''; }
+const DEFAULT_LABELS = {
+  navHome: '◈ HOME', navAbout: '◈ ABOUT', navContact: '◈ CONTACT', navAdmin: '◈ ADMIN',
+  aboutTitle: '◈ ABOUT', contactTitle: '◈ CONTACT',
+  caLabel: 'CA:', copyBtn: 'COPY', copiedBtn: 'COPIED', tokenTitle: 'TOKEN INFO', supplyLabel: 'Total Supply', securityLabel: 'Security',
+  taxesLabel: 'Taxes', buyLabel: 'Buy:', sellLabel: 'Sell:',
+  tradeTitle: 'TRADE', announcementsTitle: 'ANNOUNCEMENTS', noAnnouncements: 'No announcements yet.', olderLabel: 'older',
+  contentTitle: 'CONTENT', contentLinkLabel: '▸ steam page',
+  pollTitle: 'POLL', pollLive: '▸ LIVE', endsIn: 'ENDS IN', pollNotStarted: '▸ NOT STARTED', pollEnded: '▸ ENDED',
+  endedWord: 'ended', endsWord: 'ends', voteSingular: 'vote', votePlural: 'votes', tieWord: 'tie', wonWord: 'won', leadingWord: 'leading',
+  voteAt: 'vote at:', voteBtn: 'VOTE', votedBtn: 'VOTED ✓', votingEnded: '▸ voting has ended', votingNotOpen: 'Voting is not open',
+  rulesTitle: '▸ HOW VOTING WORKS', statusOnline: 'system online', voteError: 'error while voting', accessDenied: 'access denied'
+};
+// Falls back to defaults only when a label was never saved (undefined); an intentionally empty label stays empty.
+function L(k) {
+  const v = state.site.labels && state.site.labels[k];
+  return (v === undefined || v === null) ? (DEFAULT_LABELS[k] || '') : v;
+}
 window.L = L;
 function hexToRgba(hex, a) {
   const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
@@ -429,6 +445,7 @@ const THEME_KEYS = ['bg', 'card', 'inner', 'border', 'neon', 'green', 'red', 'te
 
 function renderSite() {
   const s = state.site;
+  if (!siteExists) { s.siteName = s.siteName || 'ANNLYNN'; }
   document.title = s.siteName || '';
   $('site-name').textContent = s.siteName || '';
   $('tagline-text').textContent = s.tagline || '';
