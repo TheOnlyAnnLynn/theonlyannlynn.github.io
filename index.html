@@ -139,7 +139,16 @@ body::after { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0
 @media (max-width: 640px) { .hero h1 { font-size: 2.2em; } .hero img.mascot { width: 120px; height: 120px; } }
 @media (max-width: 400px) { .hero h1 { font-size: 1.8em; } }
 .music-frame { width: 100%; border: 0; border-radius: 12px; display: block; background: var(--inner); }
-.music-empty { color: var(--text-dim); font-size: 0.9em; }
+.music-card { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.music-cover { width: 120px; height: 120px; flex-shrink: 0; border: 1px solid var(--neon); box-shadow: 0 0 14px var(--neon-glow); background: var(--inner); display: flex; align-items: center; justify-content: center; color: var(--neon); font-size: 2em; overflow: hidden; }
+.music-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.music-info { flex: 1; min-width: 160px; }
+.music-date { font-size: 0.8em; color: var(--text-dim); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 12px; }
+.music-title { font-weight: 900; font-size: 1.2em; color: var(--text-bright); margin-bottom: 4px; word-break: break-word; min-height: 1.4em; }
+.music-artist { font-size: 0.82em; color: var(--text-dim); margin-bottom: 12px; word-break: break-word; }
+.music-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.music-actions .mirror-link { margin-bottom: 0; padding: 8px 16px; }
+.music-frame { margin-top: 12px; }
 .ann-item { border: 1px solid var(--border); background: var(--inner); padding: 10px 12px; margin-bottom: 6px; }
 .ann-date { font-size: 0.75em; color: var(--text-dim); letter-spacing: 1px; margin-bottom: 4px; }
 .ann-title { font-weight: 900; font-size: 1.05em; color: var(--neon); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; text-shadow: 0 0 10px var(--neon-glow); word-wrap: break-word; overflow-wrap: break-word; }
@@ -325,7 +334,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 const emptyState = () => ({
-  token: { ca: '', supply: '', security: [], buyTax: '', sellTax: '', trade: [], musicUrl: '' },
+  token: { ca: '', supply: '', security: [], buyTax: '', sellTax: '', trade: [], musicUrl: '', musicCover: '', musicArtist: '' },
   content: [],
   poll: { title: '', options: [], startedAt: null, endsAt: null, override: 'auto' },
   site: { siteName: '', tagline: '', mascotUrl: '', footer: '', about: '', contact: '', rules: [], labels: {}, theme: {} }
@@ -426,22 +435,138 @@ function spotifyEmbedUrl(input) {
   return 'https://open.spotify.com/embed/' + r[1] + '/' + r[2] + '?utm_source=generator&theme=0';
 }
 const DEFAULT_MUSIC = 'https://open.spotify.com/embed/track/6QqtrujZQLMtsHiyk9rKyA?utm_source=generator&theme=0';
+const DEFAULT_MUSIC_ID = '6QqtrujZQLMtsHiyk9rKyA';
+const DEFAULT_MUSIC_TITLE = 'Robot Rock - Maximum Overdrive Mix';
+const DEFAULT_MUSIC_ARTIST = 'Daft Punk';
+const DEFAULT_MUSIC_COVER = 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e0285441f50297029e82ae5c01c';
+const musicMetaCache = {};
+let musicRenderId = 0;
+// Today's date in the visitor's timezone, e.g. "4 dec 2026". Re-checked every second by tickPoll.
+function todayStr() {
+  const d = new Date();
+  return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+}
+function spotifyParts(embedUrl) {
+  const m = /\/embed\/([a-z]+)\/([A-Za-z0-9]+)/.exec(String(embedUrl || ''));
+  return m ? { type: m[1], id: m[2] } : null;
+}
+// Asks Spotify's public oEmbed endpoint for the title and cover of the item. Returns {} on any failure.
+async function spotifyMeta(embedUrl) {
+  const p = spotifyParts(embedUrl);
+  if (!p) return {};
+  const key = p.type + '/' + p.id;
+  if (musicMetaCache[key]) return musicMetaCache[key];
+  try {
+    const r = await withTimeout(fetch('https://open.spotify.com/oembed?url=' + encodeURIComponent('https://open.spotify.com/' + key)), 8000);
+    if (!r.ok) throw new Error('oembed ' + r.status);
+    const d = await r.json();
+    const meta = { title: String(d.title || ''), thumb: /^https:\/\//i.test(d.thumbnail_url || '') ? d.thumbnail_url : '' };
+    musicMetaCache[key] = meta;
+    return meta;
+  } catch (e) { return {}; }
+}
+const musicArtistCache = {};
+function normName(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+// Finds the artist of a Spotify item: takes its title from Spotify's oEmbed, then searches the public iTunes catalog
+// and ONLY accepts a result whose song name matches the title exactly (so it never guesses). Returns '' if not found.
+async function lookupArtist(embedUrl) {
+  const p = spotifyParts(embedUrl);
+  if (!p) return '';
+  const key = p.type + '/' + p.id;
+  if (musicArtistCache[key] !== undefined) return musicArtistCache[key];
+  let found = '';
+  try {
+    if (p.type === 'track') {
+      const meta = await spotifyMeta(embedUrl);
+      if (meta.title) {
+        const r = await withTimeout(fetch('https://itunes.apple.com/search?media=music&entity=song&limit=25&term=' + encodeURIComponent(meta.title)), 8000);
+        if (r.ok) {
+          const d = await r.json();
+          const want = normName(meta.title);
+          const hit = (d.results || []).find(x => x && normName(x.trackName) === want && x.artistName);
+          if (hit) found = String(hit.artistName);
+        }
+      }
+    }
+  } catch (e) { found = ''; }
+  if (!found && p.id === DEFAULT_MUSIC_ID) found = DEFAULT_MUSIC_ARTIST;
+  musicArtistCache[key] = found;
+  return found;
+}
 function renderMusic() {
   const el = $('music');
+  const myId = ++musicRenderId;
   el.innerHTML = '';
   const url = spotifyEmbedUrl(state.token.musicUrl) || DEFAULT_MUSIC;
-  if (!url) {
-    const e = document.createElement('div'); e.className = 'music-empty'; e.textContent = L('noMusic');
-    el.appendChild(e); return;
+  const parts = spotifyParts(url);
+  const isDefault = parts.id === DEFAULT_MUSIC_ID;
+  const openHref = 'https://open.spotify.com/' + parts.type + '/' + parts.id;
+
+  const wrap = document.createElement('div');
+  const dateEl = document.createElement('div'); dateEl.className = 'music-date'; dateEl.id = 'music-date';
+  dateEl.textContent = todayStr();
+  const row = document.createElement('div'); row.className = 'music-card';
+  const cover = document.createElement('div'); cover.className = 'music-cover'; cover.textContent = '♪';
+  const info = document.createElement('div'); info.className = 'music-info';
+  const title = document.createElement('div'); title.className = 'music-title';
+  const artist = document.createElement('div'); artist.className = 'music-artist';
+  const actions = document.createElement('div'); actions.className = 'music-actions';
+
+  const play = document.createElement('button'); play.type = 'button'; play.className = 'btn';
+  play.textContent = L('musicPlay') || '▸ PLAY';
+  play.onclick = () => {
+    play.classList.add('hidden');
+    const f = document.createElement('iframe');
+    f.className = 'music-frame';
+    f.style.width = '100%'; f.style.border = '0'; f.style.borderRadius = '12px';
+    f.src = url;
+    f.height = parts.type === 'track' ? '80' : '352';
+    f.setAttribute('allow', 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture');
+    f.setAttribute('title', 'Spotify player');
+    wrap.appendChild(f);
+  };
+  const open = document.createElement('a'); open.className = 'mirror-link';
+  open.href = openHref; open.target = '_blank'; open.rel = 'noopener';
+  open.textContent = L('musicOpen') || '▸ SPOTIFY';
+
+  actions.appendChild(play); actions.appendChild(open);
+  info.appendChild(title); info.appendChild(artist); info.appendChild(actions);
+  row.appendChild(cover); row.appendChild(info);
+  wrap.appendChild(dateEl); wrap.appendChild(row);
+  el.appendChild(wrap);
+
+  // Artist: typed in the admin (Spotify's free endpoint does not return it). Known value for the default track.
+  const artistTxt = String(state.token.musicArtist || '').trim() || (isDefault ? DEFAULT_MUSIC_ARTIST : '');
+  artist.textContent = artistTxt;
+  artist.classList.toggle('hidden', !artistTxt);
+  title.textContent = isDefault ? DEFAULT_MUSIC_TITLE : '';
+  if (!artistTxt) {
+    lookupArtist(url).then(name => {
+      if (myId !== musicRenderId || !name || artist.textContent) return;
+      artist.textContent = name; artist.classList.remove('hidden');
+    });
   }
-  const f = document.createElement('iframe');
-  f.className = 'music-frame';
-  f.src = url;
-  f.height = /\/embed\/track\//.test(url) ? '152' : '352';
-  f.setAttribute('allow', 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture');
-  f.setAttribute('loading', 'lazy');
-  f.setAttribute('title', 'Spotify player');
-  el.appendChild(f);
+
+  let curCover = '';
+  function setCover(src) {
+    if (!src || src === curCover) return;
+    curCover = src;
+    const img = document.createElement('img');
+    img.alt = ''; img.referrerPolicy = 'no-referrer';
+    img.onerror = () => { curCover = ''; cover.innerHTML = ''; cover.textContent = '♪'; };
+    img.src = src;
+    cover.textContent = ''; cover.appendChild(img);
+  }
+  const manual = String(state.token.musicCover || '').trim();
+  const manualOk = /^https:\/\//i.test(manual) ? manual : '';
+  setCover(manualOk || (isDefault ? DEFAULT_MUSIC_COVER : ''));
+
+  spotifyMeta(url).then(meta => {
+    if (myId !== musicRenderId) return;
+    if (meta.title) title.textContent = meta.title;
+    else if (!title.textContent) title.textContent = 'Spotify';
+    if (!manualOk && meta.thumb) setCover(meta.thumb);
+  });
 }
 
 function renderContent() {
@@ -461,7 +586,7 @@ const TEXT_BINDINGS = {
   'sec-about-title': 'aboutTitle', 'sec-contact-title': 'contactTitle',
   'ca-copy': 'copyBtn', 't-ca-label': 'caLabel', 't-token': 'tokenTitle',
   't-supply': 'supplyLabel', 't-security': 'securityLabel', 't-taxes': 'taxesLabel',
-  't-trade': 'tradeTitle', 't-music': 'musicTitle', 't-ann': 'announcementsTitle', 't-content': 'contentTitle',
+  't-trade': 'tradeTitle', 't-music': 'songTitle', 't-ann': 'announcementsTitle', 't-content': 'contentTitle',
   't-poll': 'pollTitle', 't-rules': 'rulesTitle'
 };
 const THEME_KEYS = ['bg', 'card', 'inner', 'border', 'neon', 'green', 'red', 'text', 'text-bright', 'text-dim', 'text-dark', 'amber'];
@@ -475,6 +600,7 @@ function renderSite() {
   if (mascot) { img.src = mascot; img.alt = s.siteName || ''; img.classList.remove('hidden'); $('favicon').href = mascot; }
   else { img.removeAttribute('src'); img.classList.add('hidden'); }
   Object.keys(TEXT_BINDINGS).forEach(id => { $(id).textContent = L(TEXT_BINDINGS[id]); });
+  if (!$('t-music').textContent) $('t-music').textContent = 'SONG OF THE DAY';
   $('btn-admin').textContent = L('navAdmin') || 'ADMIN';   // never lets the admin button disappear
   fillRich($('about-body'), s.about);
   fillRich($('contact-body'), s.contact);
@@ -516,6 +642,8 @@ function updatePollBadge() {
 
 function tickPoll() {
   if (!document.body.dataset.ready) return;
+  const md = $('music-date');
+  if (md) { const s = todayStr(); if (md.textContent !== s) md.textContent = s; }
   if (computePollStatus(state.poll) !== lastPollStatus) renderPoll();
   else updatePollBadge();
 }
@@ -708,7 +836,7 @@ const adminCtx = {
   loadAll, renderAll, renderPoll, renderAnnouncements, renderSite,
   hasSite: () => siteExists,
   markSiteSaved: () => { siteExists = true; },
-  sortedAnnouncements, fmtDateTime, fmtAnnDate, spotifyEmbedUrl,
+  sortedAnnouncements, fmtDateTime, fmtAnnDate, spotifyEmbedUrl, lookupArtist,
   getAnnouncements: () => announcements,
   setAnnouncements: v => { announcements = v; }
 };
