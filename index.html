@@ -138,6 +138,8 @@ body::after { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0
 .cards-hidden .card, .cards-hidden .hero { display: none !important; }
 @media (max-width: 640px) { .hero h1 { font-size: 2.2em; } .hero img.mascot { width: 120px; height: 120px; } }
 @media (max-width: 400px) { .hero h1 { font-size: 1.8em; } }
+.music-frame { width: 100%; border: 0; border-radius: 12px; display: block; background: var(--inner); }
+.music-empty { color: var(--text-dim); font-size: 0.9em; }
 .ann-item { border: 1px solid var(--border); background: var(--inner); padding: 10px 12px; margin-bottom: 6px; }
 .ann-date { font-size: 0.75em; color: var(--text-dim); letter-spacing: 1px; margin-bottom: 4px; }
 .ann-title { font-weight: 900; font-size: 1.05em; color: var(--neon); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; text-shadow: 0 0 10px var(--neon-glow); word-wrap: break-word; overflow-wrap: break-word; }
@@ -200,6 +202,11 @@ body::after { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0
   <section class="card" id="card-trade">
     <div class="card-head" onclick="toggleCard('trade')"><div class="dot"></div> <span id="t-trade"></span> <span class="toggle">▼</span></div>
     <div class="card-body loading"><div class="trade-grid" id="links"></div></div>
+  </section>
+
+  <section class="card" id="card-music">
+    <div class="card-head" onclick="toggleCard('music')"><div class="dot"></div> <span id="t-music"></span> <span class="toggle">▼</span></div>
+    <div class="card-body loading" id="music"></div>
   </section>
 
   <section class="card" id="card-announcements">
@@ -318,7 +325,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 const emptyState = () => ({
-  token: { ca: '', supply: '', security: [], buyTax: '', sellTax: '', trade: [] },
+  token: { ca: '', supply: '', security: [], buyTax: '', sellTax: '', trade: [], musicUrl: '' },
   content: [],
   poll: { title: '', options: [], startedAt: null, endsAt: null, override: 'auto' },
   site: { siteName: '', tagline: '', mascotUrl: '', footer: '', about: '', contact: '', rules: [], labels: {}, theme: {} }
@@ -406,6 +413,37 @@ function renderToken() {
   });
 }
 
+// Accepts a Spotify track/album/playlist/episode link OR the full <iframe> embed code.
+// Returns a safe embed URL (always open.spotify.com/embed/...) or '' if it is not valid.
+function spotifyEmbedUrl(input) {
+  let s = String(input || '').trim();
+  if (!s) return '';
+  const m = /src\s*=\s*["']([^"']+)["']/i.exec(s);   // pasted iframe code
+  if (m) s = m[1];
+  s = s.replace(/&amp;/g, '&');
+  const r = /^https:\/\/open\.spotify\.com\/(?:intl-[a-z]{2,3}(?:-[a-z]{2,4})?\/)?(?:embed\/)?(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]{10,40})/.exec(s);
+  if (!r) return '';
+  return 'https://open.spotify.com/embed/' + r[1] + '/' + r[2] + '?utm_source=generator&theme=0';
+}
+const DEFAULT_MUSIC = 'https://open.spotify.com/embed/track/6QqtrujZQLMtsHiyk9rKyA?utm_source=generator&theme=0';
+function renderMusic() {
+  const el = $('music');
+  el.innerHTML = '';
+  const url = spotifyEmbedUrl(state.token.musicUrl) || DEFAULT_MUSIC;
+  if (!url) {
+    const e = document.createElement('div'); e.className = 'music-empty'; e.textContent = L('noMusic');
+    el.appendChild(e); return;
+  }
+  const f = document.createElement('iframe');
+  f.className = 'music-frame';
+  f.src = url;
+  f.height = /\/embed\/track\//.test(url) ? '152' : '352';
+  f.setAttribute('allow', 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture');
+  f.setAttribute('loading', 'lazy');
+  f.setAttribute('title', 'Spotify player');
+  el.appendChild(f);
+}
+
 function renderContent() {
   const el = $('content');
   el.innerHTML = '';
@@ -423,7 +461,7 @@ const TEXT_BINDINGS = {
   'sec-about-title': 'aboutTitle', 'sec-contact-title': 'contactTitle',
   'ca-copy': 'copyBtn', 't-ca-label': 'caLabel', 't-token': 'tokenTitle',
   't-supply': 'supplyLabel', 't-security': 'securityLabel', 't-taxes': 'taxesLabel',
-  't-trade': 'tradeTitle', 't-ann': 'announcementsTitle', 't-content': 'contentTitle',
+  't-trade': 'tradeTitle', 't-music': 'musicTitle', 't-ann': 'announcementsTitle', 't-content': 'contentTitle',
   't-poll': 'pollTitle', 't-rules': 'rulesTitle'
 };
 const THEME_KEYS = ['bg', 'card', 'inner', 'border', 'neon', 'green', 'red', 'text', 'text-bright', 'text-dim', 'text-dark', 'amber'];
@@ -533,7 +571,7 @@ function renderPoll() {
   });
 }
 
-function renderAll() { renderSite(); renderToken(); renderContent(); renderAnnouncements(); renderPoll(); }
+function renderAll() { renderSite(); renderToken(); renderMusic(); renderContent(); renderAnnouncements(); renderPoll(); }
 
 // Removes "loading..." and updates status once ALL sections have loaded.
 function finishLoading(failed) {
@@ -670,7 +708,7 @@ const adminCtx = {
   loadAll, renderAll, renderPoll, renderAnnouncements, renderSite,
   hasSite: () => siteExists,
   markSiteSaved: () => { siteExists = true; },
-  sortedAnnouncements, fmtDateTime, fmtAnnDate,
+  sortedAnnouncements, fmtDateTime, fmtAnnDate, spotifyEmbedUrl,
   getAnnouncements: () => announcements,
   setAnnouncements: v => { announcements = v; }
 };
