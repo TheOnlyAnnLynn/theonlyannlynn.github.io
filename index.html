@@ -149,6 +149,8 @@ body::after { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0
 .music-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .music-actions .mirror-link { margin-bottom: 0; padding: 8px 16px; }
 .music-frame { margin-top: 12px; }
+.music-hidden { position: fixed; left: 0; bottom: 0; width: 300px; height: 80px; opacity: 0.01; pointer-events: none; z-index: -1; overflow: hidden; }
+.music-time { font-size: 0.8em; color: var(--text-dim); letter-spacing: 1px; min-width: 70px; }
 .ann-item { border: 1px solid var(--border); background: var(--inner); padding: 10px 12px; margin-bottom: 6px; }
 .ann-date { font-size: 0.75em; color: var(--text-dim); letter-spacing: 1px; margin-bottom: 4px; }
 .ann-title { font-weight: 900; font-size: 1.05em; color: var(--neon); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; text-shadow: 0 0 10px var(--neon-glow); word-wrap: break-word; overflow-wrap: break-word; }
@@ -530,13 +532,32 @@ async function lookupArtist(embedUrl) {
   musicArtistCache[key] = found;
   return found;
 }
+// ===== Spotify iFrame API: custom PLAY / PAUSE button =====
+let spotifyApi = null, spotifyApiPromise = null, musicCtl = null, musicCtlUrl = '', musicCtlHolder = null;
+function loadSpotifyApi() {
+  if (spotifyApi) return Promise.resolve(spotifyApi);
+  if (spotifyApiPromise) return spotifyApiPromise;
+  spotifyApiPromise = new Promise((resolve, reject) => {
+    const t = setTimeout(() => { spotifyApiPromise = null; reject(new Error('timeout')); }, 8000);
+    window.onSpotifyIframeApiReady = api => { clearTimeout(t); spotifyApi = api; resolve(api); };
+    const sc = document.createElement('script');
+    sc.src = 'https://open.spotify.com/embed/iframe-api/v1'; sc.async = true;
+    sc.onerror = () => { clearTimeout(t); spotifyApiPromise = null; reject(new Error('load')); };
+    document.head.appendChild(sc);
+  });
+  return spotifyApiPromise;
+}
+function fmtClock(ms) { const t = Math.floor((ms || 0) / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
+function destroyMusicCtl() { if (musicCtl) { try { musicCtl.destroy(); } catch (e) {} } musicCtl = null; musicCtlUrl = ''; musicCtlHolder = null; }
 function renderMusic() {
   const el = $('music');
-  const myId = ++musicRenderId;
-  el.innerHTML = '';
   const auto = sotdToday();
-  musicDayKey = utcDayKey();
   const url = auto ? 'https://open.spotify.com/embed/track/' + auto.id + '?utm_source=generator&theme=0' : (spotifyEmbedUrl(state.token.musicUrl) || DEFAULT_MUSIC);
+  musicDayKey = utcDayKey();
+  if (musicCtl && musicCtlUrl === url && musicCtlHolder && el.contains(musicCtlHolder)) return;   // same song already loaded: do not interrupt playback
+  const myId = ++musicRenderId;
+  destroyMusicCtl();
+  el.innerHTML = '';
   const parts = spotifyParts(url);
   const isDefault = !auto && parts.id === DEFAULT_MUSIC_ID;
   const openHref = 'https://open.spotify.com/' + parts.type + '/' + parts.id;
@@ -552,9 +573,11 @@ function renderMusic() {
   const actions = document.createElement('div'); actions.className = 'music-actions';
 
   const play = document.createElement('button'); play.type = 'button'; play.className = 'btn';
-  play.textContent = L('musicPlay') || '▸ PLAY';
-  play.onclick = () => {
-    play.classList.add('hidden');
+  const playLabel = L('musicPlay') || '▸ PLAY';
+  play.textContent = playLabel;
+  const timeEl = document.createElement('span'); timeEl.className = 'music-time hidden';
+  const showEmbedFallback = () => {   // API unavailable: show Spotify's own player instead
+    play.classList.add('hidden'); timeEl.classList.add('hidden');
     const f = document.createElement('iframe');
     f.className = 'music-frame';
     f.style.width = '100%'; f.style.border = '0'; f.style.borderRadius = '12px';
@@ -564,11 +587,36 @@ function renderMusic() {
     f.setAttribute('title', 'Spotify player');
     wrap.appendChild(f);
   };
+  let loadingPlayer = false;
+  play.onclick = async () => {
+    if (musicCtl && musicCtlUrl === url) { musicCtl.togglePlay(); return; }
+    if (loadingPlayer) return;
+    loadingPlayer = true; play.textContent = '…';
+    try {
+      const api = await loadSpotifyApi();
+      if (myId !== musicRenderId) return;
+      const holder = document.createElement('div'); holder.className = 'music-hidden';
+      const mount = document.createElement('div'); holder.appendChild(mount); wrap.appendChild(holder);
+      api.createController(mount, { uri: 'spotify:' + parts.type + ':' + parts.id, width: 300, height: 80 }, ctl => {
+        if (myId !== musicRenderId) { try { ctl.destroy(); } catch (e) {} return; }
+        musicCtl = ctl; musicCtlUrl = url; musicCtlHolder = holder;
+        ctl.addListener('ready', () => ctl.play());
+        ctl.addListener('playback_update', ev => {
+          const d = (ev && ev.data) || {};
+          play.textContent = d.isPaused ? playLabel : '❚❚ PAUSE';
+          timeEl.classList.remove('hidden');
+          timeEl.textContent = fmtClock(d.position) + ' / ' + fmtClock(d.duration);
+        });
+      });
+    } catch (e) {
+      if (myId === musicRenderId) showEmbedFallback();
+    } finally { loadingPlayer = false; }
+  };
   const open = document.createElement('a'); open.className = 'mirror-link';
   open.href = openHref; open.target = '_blank'; open.rel = 'noopener';
   open.textContent = L('musicOpen') || '▸ SPOTIFY';
 
-  actions.appendChild(play); actions.appendChild(open);
+  actions.appendChild(play); actions.appendChild(open); actions.appendChild(timeEl);
   info.appendChild(title); info.appendChild(artist); info.appendChild(actions);
   row.appendChild(cover); row.appendChild(info);
   wrap.appendChild(dateEl); wrap.appendChild(row);
