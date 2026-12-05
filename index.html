@@ -506,30 +506,62 @@ async function spotifyMeta(embedUrl) {
 }
 const musicArtistCache = {};
 function normName(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
-// Finds the artist of a Spotify item: takes its title from Spotify's oEmbed, then searches the public iTunes catalog
-// and ONLY accepts a result whose song name matches the title exactly (so it never guesses). Returns '' if not found.
+// ===== Artist lookup: Spotify's own data first, never a guess by title alone =====
+const musicArtistFail = {};
+const ARTIST_LS = 'sotd_artist_v1';
+function artistLsGet(id) { try { return (JSON.parse(localStorage.getItem(ARTIST_LS) || '{}') || {})[id] || ''; } catch (e) { return ''; } }
+function artistLsSet(id, name) { try { const o = JSON.parse(localStorage.getItem(ARTIST_LS) || '{}') || {}; o[id] = name; const k = Object.keys(o); if (k.length > 200) delete o[k[0]]; localStorage.setItem(ARTIST_LS, JSON.stringify(o)); } catch (e) {} }
+const cleanArtist = x => String(x || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+// 1) Odesli (song.link): maps the Spotify track ID to Spotify's own title/artist data. Exact, one request.
+async function artistFromOdesli(id) {
+  const r = await withTimeout(fetch('https://api.song.link/v1-alpha.1/links?userCountry=BR&url=' + encodeURIComponent('https://open.spotify.com/track/' + id)), 9000);
+  if (!r.ok) throw new Error('odesli ' + r.status);
+  const d = await r.json();
+  const e = (d.entitiesByUniqueId || {})['SPOTIFY_SONG::' + id];
+  return cleanArtist(e && e.artistName);
+}
+// 2) The track's own Spotify page through public relays: its meta tags read "Artist · Album · Song · Year".
+async function artistFromSpotifyPage(id) {
+  const enc = encodeURIComponent('https://open.spotify.com/track/' + id);
+  const routes = ['https://api.allorigins.win/raw?url=' + enc, 'https://corsproxy.io/?' + enc, 'https://api.codetabs.com/v1/proxy?quest=' + enc];
+  return await Promise.any(routes.map(async u => {
+    const r = await withTimeout(fetch(u), 9000);
+    if (!r.ok) throw new Error('http ' + r.status);
+    const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+    const m = doc.querySelector('meta[property="og:description"]');
+    const parts = String((m && m.getAttribute('content')) || '').split(' · ');
+    if (parts.length < 3 || !parts[0].trim()) throw new Error('no meta');
+    return cleanArtist(parts[0]);
+  }));
+}
+// 3) Last resort: iTunes by title, accepted ONLY when every exact-title result has the same artist (generic titles are ambiguous, so they return '').
+async function artistFromItunes(embedUrl) {
+  const meta = await spotifyMeta(embedUrl);
+  if (!meta.title) return '';
+  const r = await withTimeout(fetch('https://itunes.apple.com/search?media=music&entity=song&limit=50&term=' + encodeURIComponent(meta.title)), 8000);
+  if (!r.ok) return '';
+  const d = await r.json();
+  const want = normName(meta.title), names = {};
+  (d.results || []).forEach(x => { if (x && x.artistName && normName(x.trackName) === want) names[normName(x.artistName)] = String(x.artistName); });
+  const k = Object.keys(names);
+  return k.length === 1 ? names[k[0]] : '';
+}
 async function lookupArtist(embedUrl) {
   const p = spotifyParts(embedUrl);
   if (!p) return '';
   const key = p.type + '/' + p.id;
-  if (musicArtistCache[key] !== undefined) return musicArtistCache[key];
+  if (p.id === DEFAULT_MUSIC_ID) return DEFAULT_MUSIC_ARTIST;
+  if (p.type !== 'track') return '';
+  if (musicArtistCache[key]) return musicArtistCache[key];
+  const saved = artistLsGet(p.id);
+  if (saved) { musicArtistCache[key] = saved; return saved; }
+  if (musicArtistFail[key] && Date.now() - musicArtistFail[key] < 300000) return '';   // failed recently: do not hammer the services
   let found = '';
-  try {
-    if (p.type === 'track') {
-      const meta = await spotifyMeta(embedUrl);
-      if (meta.title) {
-        const r = await withTimeout(fetch('https://itunes.apple.com/search?media=music&entity=song&limit=25&term=' + encodeURIComponent(meta.title)), 8000);
-        if (r.ok) {
-          const d = await r.json();
-          const want = normName(meta.title);
-          const hit = (d.results || []).find(x => x && normName(x.trackName) === want && x.artistName);
-          if (hit) found = String(hit.artistName);
-        }
-      }
-    }
-  } catch (e) { found = ''; }
-  if (!found && p.id === DEFAULT_MUSIC_ID) found = DEFAULT_MUSIC_ARTIST;
-  musicArtistCache[key] = found;
+  for (const step of [() => artistFromOdesli(p.id), () => artistFromSpotifyPage(p.id), () => artistFromItunes(embedUrl)]) {
+    try { found = await step(); } catch (e) { found = ''; }
+    if (found) break;
+  }
+  if (found) { musicArtistCache[key] = found; artistLsSet(p.id, found); } else musicArtistFail[key] = Date.now();
   return found;
 }
 // ===== Spotify iFrame API: custom PLAY / PAUSE button =====
