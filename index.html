@@ -136,6 +136,13 @@ body::after { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0
 .mirror-link:hover { background: var(--neon-glow); box-shadow: 0 0 14px var(--neon-glow); }
 .footer { text-align: center; padding: 24px 18px; font-size: 0.75em; color: var(--text-dark); text-transform: uppercase; letter-spacing: 2px; border-top: 1px solid var(--border); flex-shrink: 0; margin-top: auto; }
 .cards-hidden .card, .cards-hidden .hero { display: none !important; }
+/* before the data arrives only the header + photo are shown; everything else waits behind one "loading..." line */
+body:not([data-ready]) .topbar, body:not([data-ready]) .card, body:not([data-ready]) .sec-drop { display: none !important; }
+.page-loading { background: var(--card); border: 1px solid var(--border); margin-bottom: 10px; padding: 14px 16px; position: relative; display: flex; align-items: center; gap: 10px; color: var(--text-dim); font-size: 0.9em; letter-spacing: 1px; }
+.page-loading::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--neon), transparent); }
+.page-loading .dot { width: 6px; height: 6px; background: var(--green); box-shadow: 0 0 8px var(--green); flex-shrink: 0; }
+.page-loading span { animation: status-pulse 1.2s infinite; }
+body[data-ready] .page-loading { display: none; }
 @media (max-width: 640px) { .hero h1 { font-size: 2.2em; } .hero img.mascot { width: 120px; height: 120px; } }
 @media (max-width: 400px) { .hero h1 { font-size: 1.8em; } }
 .music-frame { width: 100%; border: 0; border-radius: 12px; display: block; background: var(--inner); }
@@ -177,6 +184,26 @@ body::after { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0
     <div class="tag"><span id="tagline-text"></span> <span class="blink">_</span></div>
     <div id="status" class="connecting">connecting... please wait</div>
   </header>
+  <script>
+  // Instant header: paints the last known name, tagline, photo and colors BEFORE Firebase loads (empty on the very first visit).
+  (function () {
+    try {
+      var c = JSON.parse(localStorage.getItem('site_hdr_v1') || 'null'); if (!c) return;
+      var d = document, r = d.documentElement.style, e;
+      if (c.theme) Object.keys(c.theme).forEach(function (k) { if (/^#[0-9a-f]{6}$/i.test(c.theme[k] || '')) r.setProperty('--' + k, c.theme[k]); });
+      if (c.glow) Object.keys(c.glow).forEach(function (k) { r.setProperty(k, c.glow[k]); });
+      if (c.bg) { e = d.querySelector('meta[name="theme-color"]'); if (e) e.setAttribute('content', c.bg); }
+      d.title = c.siteName || '';
+      d.getElementById('site-name').textContent = c.siteName || '';
+      d.getElementById('tagline-text').textContent = c.tagline || '';
+      if (c.mascotUrl && !/^\s*(javascript|vbscript|data:text)/i.test(c.mascotUrl)) {
+        e = d.getElementById('mascot'); e.src = c.mascotUrl; e.alt = c.siteName || ''; e.classList.remove('hidden');
+        d.getElementById('favicon').href = c.mascotUrl;
+      }
+    } catch (x) {}
+  })();
+  </script>
+  <div class="page-loading" id="page-loading"><div class="dot"></div><span>loading...</span></div>
 
   <div class="sec-drop" id="sec-about">
     <div class="sec-head" id="sec-about-title"></div>
@@ -312,7 +339,7 @@ setTimeout(() => {
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, signOut, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -323,10 +350,6 @@ const firebaseConfig = {
   messagingSenderId: "584819786796",
   appId: "1:584819786796:web:87ebb4722709570843bd89"
 };
-
-// Used only to decide whether to load the admin module.
-// The REAL protection is in the Firestore rules (same UID must be there).
-const ADMIN_UID = 'dy3RJeLdm5Ot7TC3ypouNj9McD62';
 
 // Path of the (obfuscated) admin module. Not linked anywhere else on the page.
 const ADMIN_MODULE = './a7f3k.js';
@@ -350,6 +373,7 @@ let firstLoad = true;
 let lastPollStatus = null;
 let announcements = [];
 let annOlderOpen = false;
+let authReady = Promise.resolve();
 
 const $ = id => document.getElementById(id);
 function pad2(n) { return String(n).padStart(2, '0'); }
@@ -405,11 +429,6 @@ function computePollStatus(poll) {
 function realVotes(id) { return voteCounts[id] || 0; }
 function adjOf(id) { return (state.poll.adjust && state.poll.adjust[id]) || 0; }
 function shownVotes(id) { return Math.max(0, realVotes(id) + adjOf(id)); }
-function isAdmin() {
-  const u = auth.currentUser;
-  return !!(u && !u.isAnonymous && ADMIN_UID && u.uid === ADMIN_UID);
-}
-
 function renderToken() {
   $('ca-addr').textContent = state.token.ca;
   $('disp-supply').textContent = state.token.supply;
@@ -503,97 +522,6 @@ async function spotifyMeta(embedUrl) {
     musicMetaCache[key] = meta;
     return meta;
   } catch (e) { return {}; }
-}
-const musicArtistCache = {};
-function normName(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
-// ===== Artist lookup: Spotify's own data first, never a guess by title alone =====
-const musicArtistFail = {};
-const ARTIST_LS = 'sotd_artist_v1';
-function artistLsGet(id) { try { return (JSON.parse(localStorage.getItem(ARTIST_LS) || '{}') || {})[id] || ''; } catch (e) { return ''; } }
-function artistLsSet(id, name) { try { const o = JSON.parse(localStorage.getItem(ARTIST_LS) || '{}') || {}; o[id] = name; const k = Object.keys(o); if (k.length > 200) delete o[k[0]]; localStorage.setItem(ARTIST_LS, JSON.stringify(o)); } catch (e) {} }
-const cleanArtist = x => String(x || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
-// 1) Odesli (song.link): maps the Spotify track ID to Spotify's own title/artist data. Exact, one request.
-async function artistFromOdesli(id) {
-  const r = await withTimeout(fetch('https://api.song.link/v1-alpha.1/links?userCountry=BR&url=' + encodeURIComponent('https://open.spotify.com/track/' + id)), 9000);
-  if (!r.ok) throw new Error('odesli ' + r.status);
-  const d = await r.json();
-  const ents = d.entitiesByUniqueId || {};
-  const e = ents['SPOTIFY_SONG::' + id] || ents[d.entityUniqueId];
-  const a = e && e.artistName;
-  return cleanArtist(Array.isArray(a) ? a.join(', ') : a);
-}
-// 2) The track's own Spotify page through public relays: its meta tags read "Artist · Album · Song · Year".
-async function artistFromSpotifyPage(id) {
-  const enc = encodeURIComponent('https://open.spotify.com/track/' + id);
-  const routes = ['https://api.allorigins.win/raw?url=' + enc, 'https://corsproxy.io/?' + enc, 'https://api.codetabs.com/v1/proxy?quest=' + enc];
-  return await Promise.any(routes.map(async u => {
-    const r = await withTimeout(fetch(u), 9000);
-    if (!r.ok) throw new Error('http ' + r.status);
-    const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
-    const m = doc.querySelector('meta[property="og:description"]');
-    const parts = String((m && m.getAttribute('content')) || '').split(' · ');
-    if (parts.length < 3 || !parts[0].trim()) throw new Error('no meta');
-    return cleanArtist(parts[0]);
-  }));
-}
-// 3) iTunes + album cover. Finds every song with the same title, then compares the cover of each with Spotify's cover for this track
-//    (perceptual hash). The artist is only accepted when ONE cover clearly matches; otherwise it returns '' (never a guess).
-const baseTitle = x => normName(String(x || '').replace(/\([^)]*\)|\[[^\]]*\]/g, '').split(' - ')[0]);
-async function imgHash(url) {   // 64-bit "difference hash": survives resizing and different compression
-  const img = new Image(); img.crossOrigin = 'anonymous';
-  await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('image blocked')); img.src = url; });
-  const c = document.createElement('canvas'); c.width = 9; c.height = 8;
-  const g = c.getContext('2d', { willReadFrequently: true });
-  g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, 9, 8);
-  const px = g.getImageData(0, 0, 9, 8).data;
-  const gray = k => px[k * 4] * 0.299 + px[k * 4 + 1] * 0.587 + px[k * 4 + 2] * 0.114;
-  let bits = '';
-  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) bits += gray(y * 9 + x) > gray(y * 9 + x + 1) ? '1' : '0';
-  return bits;
-}
-const hamming = (a, b) => { let n = 0; for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) n++; return n; };
-async function artistFromItunes(embedUrl) {
-  const meta = await spotifyMeta(embedUrl);
-  if (!meta.title) return '';
-  const r = await withTimeout(fetch('https://itunes.apple.com/search?media=music&entity=song&attribute=songTerm&limit=200&term=' + encodeURIComponent(meta.title)), 9000);
-  if (!r.ok) throw new Error('itunes ' + r.status);
-  const d = await r.json();
-  const want = baseTitle(meta.title), byArt = {}, artists = {};
-  (d.results || []).forEach(x => {
-    if (!x || !x.artistName || baseTitle(x.trackName) !== want) return;
-    artists[normName(x.artistName)] = String(x.artistName);
-    if (x.artworkUrl100 && !byArt[x.artworkUrl100]) byArt[x.artworkUrl100] = String(x.artistName);
-  });
-  const names = Object.keys(artists);
-  if (names.length === 1) return artists[names[0]];   // only one artist has a song with this title
-  if (!names.length || !meta.thumb) return '';
-  const ref = await imgHash(meta.thumb);
-  const scored = (await Promise.all(Object.keys(byArt).slice(0, 40).map(async u => {
-    try { return { a: byArt[u], d: hamming(ref, await imgHash(u)) }; } catch (e) { return null; }
-  }))).filter(Boolean).sort((x, y) => x.d - y.d);
-  if (!scored.length || scored[0].d > 12) return '';
-  const rival = scored.find(x => normName(x.a) !== normName(scored[0].a));
-  return (!rival || rival.d - scored[0].d >= 3) ? scored[0].a : '';
-}
-async function lookupArtist(embedUrl) {
-  const p = spotifyParts(embedUrl);
-  if (!p) return '';
-  const key = p.type + '/' + p.id;
-  if (p.id === DEFAULT_MUSIC_ID) return DEFAULT_MUSIC_ARTIST;
-  if (p.type !== 'track') return '';
-  if (musicArtistCache[key]) return musicArtistCache[key];
-  const saved = artistLsGet(p.id);
-  if (saved) { musicArtistCache[key] = saved; return saved; }
-  if (musicArtistFail[key] && Date.now() - musicArtistFail[key] < 300000) return '';   // failed recently: do not hammer the services
-  let found = '';
-  const steps = [['odesli', () => artistFromOdesli(p.id)], ['spotify page', () => artistFromSpotifyPage(p.id)], ['itunes+cover', () => artistFromItunes(embedUrl)]];
-  for (const [name, fn] of steps) {
-    try { found = await fn(); if (!found) console.warn('[artist] ' + name + ': no result'); }
-    catch (e) { found = ''; console.warn('[artist] ' + name + ' failed:', e && e.message); }
-    if (found) break;
-  }
-  if (found) { musicArtistCache[key] = found; artistLsSet(p.id, found); } else musicArtistFail[key] = Date.now();
-  return found;
 }
 // ===== Spotify iFrame API: custom PLAY / PAUSE button =====
 let spotifyApi = null, spotifyApiPromise = null, musicCtl = null, musicCtlUrl = '', musicCtlHolder = null;
@@ -690,12 +618,6 @@ function renderMusic() {
   artist.textContent = artistTxt;
   artist.classList.toggle('hidden', !artistTxt);
   title.textContent = auto ? String(auto.title || '') : (isDefault ? DEFAULT_MUSIC_TITLE : '');
-  if (!artistTxt) {
-    lookupArtist(url).then(name => {
-      if (myId !== musicRenderId || !name || artist.textContent) return;
-      artist.textContent = name; artist.classList.remove('hidden');
-    });
-  }
 
   let curCover = '';
   function setCover(src) {
@@ -747,14 +669,40 @@ const HIDEABLE = {
 };
 const THEME_KEYS = ['bg', 'card', 'inner', 'border', 'neon', 'green', 'red', 'text', 'text-bright', 'text-dim', 'text-dark', 'amber'];
 
-function renderSite() {
+function renderHeader() {
   const s = state.site;
   document.title = s.siteName || '';
   $('site-name').textContent = s.siteName || '';
   $('tagline-text').textContent = s.tagline || '';
   const img = $('mascot'), mascot = safeImg(s.mascotUrl);
-  if (mascot) { img.src = mascot; img.alt = s.siteName || ''; img.classList.remove('hidden'); $('favicon').href = mascot; }
+  if (mascot) { if (img.getAttribute('src') !== mascot) img.src = mascot; img.alt = s.siteName || ''; img.classList.remove('hidden'); $('favicon').href = mascot; }
   else { img.removeAttribute('src'); img.classList.add('hidden'); }
+  const root = document.documentElement.style;
+  THEME_KEYS.forEach(k => {
+    const v = s.theme && s.theme[k];
+    if (/^#[0-9a-f]{6}$/i.test(v || '')) root.setProperty('--' + k, v); else root.removeProperty('--' + k);
+  });
+  const ng = hexToRgba(s.theme && s.theme.neon, 0.28), gg = hexToRgba(s.theme && s.theme.green, 0.25);
+  if (ng) root.setProperty('--neon-glow', ng); else root.removeProperty('--neon-glow');
+  if (gg) root.setProperty('--green-glow', gg); else root.removeProperty('--green-glow');
+  const tc = document.querySelector('meta[name="theme-color"]');
+  if (tc && s.theme && /^#[0-9a-f]{6}$/i.test(s.theme.bg || '')) tc.setAttribute('content', s.theme.bg);
+}
+// Remembers the header so the next visit paints it instantly.
+function cacheHeader() {
+  try {
+    const s = state.site, root = document.documentElement.style;
+    localStorage.setItem('site_hdr_v1', JSON.stringify({
+      siteName: s.siteName || '', tagline: s.tagline || '', mascotUrl: safeImg(s.mascotUrl) || '',
+      theme: s.theme || {}, bg: s.theme && s.theme.bg || '',
+      glow: { '--neon-glow': root.getPropertyValue('--neon-glow'), '--green-glow': root.getPropertyValue('--green-glow') }
+    }));
+  } catch (e) {}
+}
+
+function renderSite() {
+  const s = state.site;
+  renderHeader();
   Object.keys(TEXT_BINDINGS).forEach(id => { $(id).textContent = L(TEXT_BINDINGS[id]); });
   if (!$('t-music').textContent) $('t-music').textContent = 'SONG OF THE DAY';
   $('btn-admin').textContent = L('navAdmin') || 'ADMIN';   // never lets the admin button disappear
@@ -768,16 +716,6 @@ function renderSite() {
   if ((hid.about && $('sec-about').classList.contains('visible')) || (hid.contact && $('sec-contact').classList.contains('visible'))) $('btn-main').click();
   $('footer').textContent = s.footer || '';
   $('footer').classList.toggle('hidden', !s.footer);
-  const root = document.documentElement.style;
-  THEME_KEYS.forEach(k => {
-    const v = s.theme && s.theme[k];
-    if (/^#[0-9a-f]{6}$/i.test(v || '')) root.setProperty('--' + k, v); else root.removeProperty('--' + k);
-  });
-  const ng = hexToRgba(s.theme && s.theme.neon, 0.28), gg = hexToRgba(s.theme && s.theme.green, 0.25);
-  if (ng) root.setProperty('--neon-glow', ng); else root.removeProperty('--neon-glow');
-  if (gg) root.setProperty('--green-glow', gg); else root.removeProperty('--green-glow');
-  const tc = document.querySelector('meta[name="theme-color"]');
-  if (tc && s.theme && /^#[0-9a-f]{6}$/i.test(s.theme.bg || '')) tc.setAttribute('content', s.theme.bg);
 }
 
 function fmtCountdown(ms) {
@@ -867,6 +805,7 @@ function finishLoading(failed) {
   $('ca-addr').classList.remove('loading');
   $('ca-copy').classList.remove('loading');
   document.body.dataset.ready = '1';
+  const pl = $('page-loading'); if (pl) pl.remove();
   const st = $('status');
   st.classList.remove('connecting');
   if (failed) {
@@ -891,7 +830,7 @@ async function loadAll() {
       catch (e) { failed = true; }
     })(),
     (async () => {
-      try { const d = await withTimeout(getDoc(doc(db, 'site', 'config')), T); if (d.exists()) { state.site = Object.assign({}, state.site, d.data()); siteExists = true; } }
+      try { const d = await withTimeout(getDoc(doc(db, 'site', 'config')), T); if (d.exists()) { state.site = Object.assign({}, state.site, d.data()); siteExists = true; renderHeader(); cacheHeader(); } }
       catch (e) { failed = true; }
     })(),
     (async () => {
@@ -900,6 +839,7 @@ async function loadAll() {
     })(),
     (async () => {
       try {
+        await authReady;
         const snap = await withTimeout(getDocs(collection(db, 'votes')), T);
         voteCounts = {}; myVote = null;
         const uid = auth.currentUser && auth.currentUser.uid;
@@ -985,8 +925,8 @@ function renderAnnouncements() {
 }
 
 // ===== ADMIN GATE =====
-// No admin HTML/CSS/logic lives in this file. After a successful admin
-// login, the admin module is imported on demand and builds its own UI.
+// This file knows NOTHING about who the admin is: no UID, no login flow, no admin UI.
+// The button only loads the admin module, which does the Google login, checks the account and builds its own UI.
 const btnAdmin = $('btn-admin');
 let adminModulePromise = null;
 
@@ -996,9 +936,10 @@ const adminCtx = {
   loadAll, renderAll, renderPoll, renderAnnouncements, renderSite,
   hasSite: () => siteExists,
   markSiteSaved: () => { siteExists = true; },
-  sortedAnnouncements, fmtDateTime, fmtAnnDate, spotifyEmbedUrl, lookupArtist, sotdToday,
+  sortedAnnouncements, fmtDateTime, fmtAnnDate, spotifyEmbedUrl, spotifyMeta, sotdToday,
   getAnnouncements: () => announcements,
-  setAnnouncements: v => { announcements = v; }
+  setAnnouncements: v => { announcements = v; },
+  L, flash
 };
 
 function flash(msg) {
@@ -1006,34 +947,30 @@ function flash(msg) {
   st.style.color = 'var(--red)'; st.textContent = msg;
   setTimeout(() => { st.style.color = ''; st.textContent = L('statusOnline'); }, 3500);
 }
-
-async function enterAdmin() {
+function loadAdminModule() {
+  if (!adminModulePromise) adminModulePromise = import(ADMIN_MODULE + '?v=' + Date.now());
+  return adminModulePromise;
+}
+function revealAdmin() {
+  btnAdmin.classList.remove('hidden');
+  loadAdminModule().catch(() => { adminModulePromise = null; });   // preload, so the Google popup opens right on the click
+}
+btnAdmin.onclick = async () => {
   try {
-    if (!isAdmin()) {
-      await signInWithPopup(auth, new GoogleAuthProvider());
-      if (!isAdmin()) {
-        await signOut(auth);   // not the admin: drop this session
-        flash(L('accessDenied') || 'access denied');
-        return;
-      }
-    }
-    btnAdmin.classList.remove('hidden');
-    if (!adminModulePromise) adminModulePromise = import(ADMIN_MODULE + '?v=' + Date.now());
-    const mod = await adminModulePromise;
-    await mod.openAdmin(adminCtx);
+    const mod = await loadAdminModule();
+    if (typeof mod.enterAdmin !== 'function') throw new Error('admin file is outdated: upload index.html and the admin file together');
+    await mod.enterAdmin(adminCtx);
   } catch (e) {
     adminModulePromise = null;
     flash('login failed: ' + (e.code || e.message));
   }
-}
-btnAdmin.onclick = enterAdmin;
+};
 
 // ===== INIT =====
-// Nothing is rendered before real data arrives: everything stays in "loading..." until loadAll finishes.
-try {
-  await withTimeout(new Promise(res => { const un = onAuthStateChanged(auth, () => { un(); res(); }); }), 10000);
-} catch (e) {}
-if (isAdmin() || location.hash === '#admin') btnAdmin.classList.remove('hidden');
+// The header paints at once (from cache, then from the site doc); everything else stays behind "loading..." until loadAll finishes.
+authReady = withTimeout(new Promise(res => { const un = onAuthStateChanged(auth, () => { un(); res(); }); }), 10000).catch(() => {});
+if (location.hash === '#admin') revealAdmin();
+authReady.then(() => { if (auth.currentUser && !auth.currentUser.isAnonymous) revealAdmin(); });   // only the admin ever signs in with Google
 await loadAll();
 setInterval(tickPoll, 1000);
 </script>
