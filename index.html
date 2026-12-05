@@ -517,8 +517,10 @@ async function artistFromOdesli(id) {
   const r = await withTimeout(fetch('https://api.song.link/v1-alpha.1/links?userCountry=BR&url=' + encodeURIComponent('https://open.spotify.com/track/' + id)), 9000);
   if (!r.ok) throw new Error('odesli ' + r.status);
   const d = await r.json();
-  const e = (d.entitiesByUniqueId || {})['SPOTIFY_SONG::' + id];
-  return cleanArtist(e && e.artistName);
+  const ents = d.entitiesByUniqueId || {};
+  const e = ents['SPOTIFY_SONG::' + id] || ents[d.entityUniqueId];
+  const a = e && e.artistName;
+  return cleanArtist(Array.isArray(a) ? a.join(', ') : a);
 }
 // 2) The track's own Spotify page through public relays: its meta tags read "Artist · Album · Song · Year".
 async function artistFromSpotifyPage(id) {
@@ -534,17 +536,44 @@ async function artistFromSpotifyPage(id) {
     return cleanArtist(parts[0]);
   }));
 }
-// 3) Last resort: iTunes by title, accepted ONLY when every exact-title result has the same artist (generic titles are ambiguous, so they return '').
+// 3) iTunes + album cover. Finds every song with the same title, then compares the cover of each with Spotify's cover for this track
+//    (perceptual hash). The artist is only accepted when ONE cover clearly matches; otherwise it returns '' (never a guess).
+const baseTitle = x => normName(String(x || '').replace(/\([^)]*\)|\[[^\]]*\]/g, '').split(' - ')[0]);
+async function imgHash(url) {   // 64-bit "difference hash": survives resizing and different compression
+  const img = new Image(); img.crossOrigin = 'anonymous';
+  await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('image blocked')); img.src = url; });
+  const c = document.createElement('canvas'); c.width = 9; c.height = 8;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, 9, 8);
+  const px = g.getImageData(0, 0, 9, 8).data;
+  const gray = k => px[k * 4] * 0.299 + px[k * 4 + 1] * 0.587 + px[k * 4 + 2] * 0.114;
+  let bits = '';
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) bits += gray(y * 9 + x) > gray(y * 9 + x + 1) ? '1' : '0';
+  return bits;
+}
+const hamming = (a, b) => { let n = 0; for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) n++; return n; };
 async function artistFromItunes(embedUrl) {
   const meta = await spotifyMeta(embedUrl);
   if (!meta.title) return '';
-  const r = await withTimeout(fetch('https://itunes.apple.com/search?media=music&entity=song&limit=50&term=' + encodeURIComponent(meta.title)), 8000);
-  if (!r.ok) return '';
+  const r = await withTimeout(fetch('https://itunes.apple.com/search?media=music&entity=song&attribute=songTerm&limit=200&term=' + encodeURIComponent(meta.title)), 9000);
+  if (!r.ok) throw new Error('itunes ' + r.status);
   const d = await r.json();
-  const want = normName(meta.title), names = {};
-  (d.results || []).forEach(x => { if (x && x.artistName && normName(x.trackName) === want) names[normName(x.artistName)] = String(x.artistName); });
-  const k = Object.keys(names);
-  return k.length === 1 ? names[k[0]] : '';
+  const want = baseTitle(meta.title), byArt = {}, artists = {};
+  (d.results || []).forEach(x => {
+    if (!x || !x.artistName || baseTitle(x.trackName) !== want) return;
+    artists[normName(x.artistName)] = String(x.artistName);
+    if (x.artworkUrl100 && !byArt[x.artworkUrl100]) byArt[x.artworkUrl100] = String(x.artistName);
+  });
+  const names = Object.keys(artists);
+  if (names.length === 1) return artists[names[0]];   // only one artist has a song with this title
+  if (!names.length || !meta.thumb) return '';
+  const ref = await imgHash(meta.thumb);
+  const scored = (await Promise.all(Object.keys(byArt).slice(0, 40).map(async u => {
+    try { return { a: byArt[u], d: hamming(ref, await imgHash(u)) }; } catch (e) { return null; }
+  }))).filter(Boolean).sort((x, y) => x.d - y.d);
+  if (!scored.length || scored[0].d > 12) return '';
+  const rival = scored.find(x => normName(x.a) !== normName(scored[0].a));
+  return (!rival || rival.d - scored[0].d >= 3) ? scored[0].a : '';
 }
 async function lookupArtist(embedUrl) {
   const p = spotifyParts(embedUrl);
@@ -557,8 +586,10 @@ async function lookupArtist(embedUrl) {
   if (saved) { musicArtistCache[key] = saved; return saved; }
   if (musicArtistFail[key] && Date.now() - musicArtistFail[key] < 300000) return '';   // failed recently: do not hammer the services
   let found = '';
-  for (const step of [() => artistFromOdesli(p.id), () => artistFromSpotifyPage(p.id), () => artistFromItunes(embedUrl)]) {
-    try { found = await step(); } catch (e) { found = ''; }
+  const steps = [['odesli', () => artistFromOdesli(p.id)], ['spotify page', () => artistFromSpotifyPage(p.id)], ['itunes+cover', () => artistFromItunes(embedUrl)]];
+  for (const [name, fn] of steps) {
+    try { found = await fn(); if (!found) console.warn('[artist] ' + name + ': no result'); }
+    catch (e) { found = ''; console.warn('[artist] ' + name + ' failed:', e && e.message); }
     if (found) break;
   }
   if (found) { musicArtistCache[key] = found; artistLsSet(p.id, found); } else musicArtistFail[key] = Date.now();
