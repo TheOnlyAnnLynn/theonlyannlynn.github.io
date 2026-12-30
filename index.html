@@ -62,7 +62,7 @@ body::after { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0
 .card.collapsed .card-head { border-bottom: none; }
 .card-body { padding: 14px 16px; }
 .card.collapsed .card-body { display: none; }
-/* loading state: hides content until Firebase responds */
+/* loading state: hides content until the API responds */
 .card-body.loading > * { display: none !important; }
 .card-body.loading::before { content: "loading..."; color: var(--text-dim); font-size: 0.9em; letter-spacing: 1px; animation: status-pulse 1.2s infinite; }
 .ca-bar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--border); background: rgba(229,56,79,0.05); flex-wrap: wrap; }
@@ -185,7 +185,7 @@ body[data-ready] .page-loading { display: none; }
     <div id="status" class="connecting">connecting... please wait</div>
   </header>
   <script>
-  // Instant header: paints the last known name, tagline, photo and colors BEFORE Firebase loads (empty on the very first visit).
+  // Instant header: paints the last known name, tagline, photo and colors BEFORE the API loads (empty on the very first visit).
   (function () {
     try {
       var c = JSON.parse(localStorage.getItem('site_hdr_v1') || 'null'); if (!c) return;
@@ -327,7 +327,7 @@ document.querySelectorAll('.copy-btn').forEach(btn => {
     });
   };
 });
-// If Firebase never loads (network block, etc), show a message instead of hanging.
+// If the API never loads (network block, etc), show a message instead of hanging.
 setTimeout(() => {
   if (document.body.dataset.ready) return;
   const st = document.getElementById('status');
@@ -338,26 +338,7 @@ setTimeout(() => {
 </script>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyBrF6YkZeoT_L4I8qCMTxmpbZKbz7qUqps",
-  authDomain: "annlynn-54551.firebaseapp.com",
-  projectId: "annlynn-54551",
-  storageBucket: "annlynn-54551.firebasestorage.app",
-  messagingSenderId: "584819786796",
-  appId: "1:584819786796:web:87ebb4722709570843bd89"
-};
-
-// Path of the (obfuscated) admin module. Not linked anywhere else on the page.
-const ADMIN_MODULE = './a7f3k.js';
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-
+const API="https://annlynn-public.loverannlynn.workers.dev";
 const emptyState = () => ({
   token: { ca: '', supply: '', security: [], buyTax: '', sellTax: '', trade: [], musicUrl: '', musicCover: '', musicArtist: '', musicAuto: false, musicPlaylist: '', musicTracks: [], musicForce: null },
   content: [],
@@ -373,7 +354,7 @@ let firstLoad = true;
 let lastPollStatus = null;
 let announcements = [];
 let annOlderOpen = false;
-let authReady = Promise.resolve();
+
 
 const $ = id => document.getElementById(id);
 function pad2(n) { return String(n).padStart(2, '0'); }
@@ -469,7 +450,7 @@ function todayStr() {
 }
 
 // ===== SONG OF THE DAY: automatic pick from a playlist =====
-// The admin saves the playlist's track list in Firestore. Every visitor derives the SAME song from the current GMT day,
+// The admin saves the playlist's track list in D1. Every visitor derives the SAME song from the current GMT day,
 // so it changes by itself at 00:00 GMT with no server. Order = a shuffle seeded by the playlist (every track plays
 // once before any repeats). "musicForce" (set by the admin button) overrides ONLY the GMT day it was made on.
 function utcDayKey() { return new Date().toISOString().slice(0, 10); }
@@ -817,56 +798,43 @@ function finishLoading(failed) {
   }
 }
 
-async function loadAll() {
-  let failed = false;
-  const T = 10000;
-  await Promise.all([
-    (async () => {
-      try { const d = await withTimeout(getDoc(doc(db, 'token', 'info')), T); if (d.exists()) state.token = Object.assign({}, state.token, d.data()); }
-      catch (e) { failed = true; }
-    })(),
-    (async () => {
-      try { const d = await withTimeout(getDoc(doc(db, 'content', 'list')), T); if (d.exists()) { if (d.data().items) state.content = d.data().items; announcements = d.data().announcements || []; } }
-      catch (e) { failed = true; }
-    })(),
-    (async () => {
-      try { const d = await withTimeout(getDoc(doc(db, 'site', 'config')), T); if (d.exists()) { state.site = Object.assign({}, state.site, d.data()); siteExists = true; renderHeader(); cacheHeader(); } }
-      catch (e) { failed = true; }
-    })(),
-    (async () => {
-      try { const d = await withTimeout(getDoc(doc(db, 'poll', 'config')), T); if (d.exists()) state.poll = Object.assign({}, state.poll, d.data()); }
-      catch (e) { failed = true; }
-    })(),
-    (async () => {
-      try {
-        await authReady;
-        const snap = await withTimeout(getDocs(collection(db, 'votes')), T);
-        voteCounts = {}; myVote = null;
-        const uid = auth.currentUser && auth.currentUser.uid;
-        snap.forEach(d => {
-          const data = d.data();
-          if (data && data.choice) voteCounts[data.choice] = (voteCounts[data.choice] || 0) + 1;
-          if (uid && d.id === uid) myVote = data.choice;
-        });
-      } catch (e) { failed = true; }
-    })()
-  ]);
-  renderAll();
-  if (firstLoad) { firstLoad = false; finishLoading(failed); }
+let voter=crypto.randomUUID();
+try {
+ voter=localStorage.getItem('ann-voter')||voter;
+ localStorage.setItem('ann-voter',voter);
+} catch {}
+async function request(path,body){
+ const headers={'X-Voter':voter};
+ if(body) headers['Content-Type']='application/json';
+ const res=await fetch(API+path,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(15000),cache:'no-store'});
+ if(!res.ok)throw Error('API '+res.status);
+ return res.json();
 }
-
-async function castVote(optionId) {
-  if (!optionId || computePollStatus(state.poll) !== 'live') return;
-  const st = $('status');
-  try {
-    if (!auth.currentUser) await signInAnonymously(auth);
-    await setDoc(doc(db, 'votes', auth.currentUser.uid), { choice: optionId });
-    myVote = optionId;
-    await loadAll();
-  } catch (e) {
-    st.style.color = 'var(--red)'; st.textContent = L('voteError') || 'error';
-    setTimeout(() => { st.style.color = ''; st.textContent = L('statusOnline'); }, 3000);
-  }
+async function loadAll(){
+ let failed=false;
+ try {
+   const {docs,counts,mine}=await request('/state');
+   const defaults=emptyState();
+   for(const key of ['site','token','poll'])state[key]={...defaults[key],...docs[key]};
+   state.content=docs.content?.items||[];
+   announcements=docs.content?.announcements||[];
+   voteCounts=counts; myVote=mine;
+   siteExists=!!docs.site;
+   if(siteExists){renderHeader();cacheHeader()}
+ }catch(e){failed=true;console.warn(e.message)}
+ renderAll();
+ if(firstLoad){firstLoad=false;finishLoading(failed)}
+ return !failed;
+}
+async function castVote(optionId){
+ if(!optionId||computePollStatus(state.poll)!=='live')return;
+ try{
+   await request('/vote',{choice:optionId,startedAt:state.poll.startedAt});
+   if(!await loadAll())throw Error('refresh');
+ }catch{
+   const st=$('status');st.style.color='var(--red)';st.textContent=L('voteError')||'error';
+   setTimeout(()=>{st.style.color='';st.textContent=L('statusOnline')},3000);
+ }
 }
 
 // ===== ANNOUNCEMENTS (public display) =====
@@ -924,55 +892,11 @@ function renderAnnouncements() {
   }
 }
 
-// ===== ADMIN GATE =====
-// This file knows NOTHING about who the admin is: no UID, no login flow, no admin UI.
-// The button only loads the admin module, which does the Google login, checks the account and builds its own UI.
-const btnAdmin = $('btn-admin');
-let adminModulePromise = null;
-
-const adminCtx = {
-  db, auth, state,
-  realVotes, shownVotes, adjOf,
-  loadAll, renderAll, renderPoll, renderAnnouncements, renderSite,
-  hasSite: () => siteExists,
-  markSiteSaved: () => { siteExists = true; },
-  sortedAnnouncements, fmtDateTime, fmtAnnDate, spotifyEmbedUrl, spotifyMeta, sotdToday,
-  getAnnouncements: () => announcements,
-  setAnnouncements: v => { announcements = v; },
-  L, flash
-};
-
-function flash(msg) {
-  const st = $('status');
-  st.style.color = 'var(--red)'; st.textContent = msg;
-  setTimeout(() => { st.style.color = ''; st.textContent = L('statusOnline'); }, 3500);
-}
-function loadAdminModule() {
-  if (!adminModulePromise) adminModulePromise = import(ADMIN_MODULE + '?v=' + Date.now());
-  return adminModulePromise;
-}
-function revealAdmin() {
-  btnAdmin.classList.remove('hidden');
-  loadAdminModule().catch(() => { adminModulePromise = null; });   // preload, so the Google popup opens right on the click
-}
-btnAdmin.onclick = async () => {
-  try {
-    const mod = await loadAdminModule();
-    if (typeof mod.enterAdmin !== 'function') throw new Error('admin file is outdated: upload index.html and the admin file together');
-    await mod.enterAdmin(adminCtx);
-  } catch (e) {
-    adminModulePromise = null;
-    flash('login failed: ' + (e.code || e.message));
-  }
-};
-
-// ===== INIT =====
-// The header paints at once (from cache, then from the site doc); everything else stays behind "loading..." until loadAll finishes.
-authReady = withTimeout(new Promise(res => { const un = onAuthStateChanged(auth, () => { un(); res(); }); }), 10000).catch(() => {});
-if (location.hash === '#admin') revealAdmin();
-authReady.then(() => { if (auth.currentUser && !auth.currentUser.isAnonymous) revealAdmin(); });   // only the admin ever signs in with Google
+const btnAdmin=$('btn-admin');
+function showAdmin(){btnAdmin.classList.toggle('hidden',location.hash!=='#admin')}
+window.addEventListener('hashchange',showAdmin);showAdmin();btnAdmin.onclick=()=>location.assign('https://annlynn-painel.loverannlynn.workers.dev/');
 await loadAll();
-setInterval(tickPoll, 1000);
+setInterval(tickPoll,1000);
 </script>
 </body>
 </html>
